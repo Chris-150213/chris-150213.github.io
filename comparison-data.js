@@ -1,4 +1,4 @@
-// Checked against the supplied BCCL Alpha 0.2.2 executable, its source and linked official documentation on 2026-11-20.
+// Checked against the supplied BCCL executable, its source and linked official documentation on 2026-11-20.
 export const categories = [
   {
     id: "install",
@@ -23,7 +23,6 @@ export const categories = [
 ];
 export const bccl = {
   name: "BCCL",
-  subtitle: "Alpha 0.2.2 · Windows x64",
   initial: "B",
   source: "https://github.com/123ugbu1312u/Boat-Chris-Craft-Launcher",
   sections: {
@@ -50,10 +49,10 @@ export const bccl = {
     },
     scope: {
       title: "适合想要一体体验的 Windows 玩家",
-      pros: ["发布包自带 .NET 运行时和完整联机组件，无需另配同套联机工具。"],
+      pros: ["发布包自带完整联机组件，无需另配同套联机工具。"],
       cons: [
         "当前本站发布仅 Windows x64，尚无 macOS / Linux 版。",
-        "完整单文件约 238.2 MiB，首次运行需解压依赖并准备缓存。",
+        "首次运行需解压依赖并准备缓存。",
       ],
     },
   },

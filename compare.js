@@ -19,7 +19,8 @@ const makeList = (items, type) => {
 const fillCard = (card, product) => {
   const section = product.sections[category];
   card.querySelector(".comparison-name").textContent = product.name;
-  card.querySelector(".comparison-subtitle").textContent = product.subtitle;
+  if (product.subtitle)
+    card.querySelector(".comparison-subtitle").textContent = product.subtitle;
   const initial = card.querySelector(".product-initial");
   if (initial) initial.textContent = product.initial;
   const content = card.querySelector(".comparison-content");

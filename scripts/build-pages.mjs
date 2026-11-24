@@ -65,11 +65,14 @@ function readRuntime(exe) {
   const start = Number(exe.readBigUInt64LE(cursor + 16));
   const size = Number(exe.readBigUInt64LE(cursor + 24));
   assert(start > 0 && size > 0 && start + size <= manifest, "Missing embedded runtime configuration");
-  const frameworks = JSON.parse(exe.toString("utf8", start, start + size)).runtimeOptions.includedFrameworks;
-  const core = frameworks?.find(item => item.name === "Microsoft.NETCore.App")?.version;
-  const desktop = frameworks?.find(item => item.name === "Microsoft.WindowsDesktop.App")?.version;
-  assert([core, desktop].every(version => /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version || "")), "Unable to identify bundled .NET Desktop Runtime");
-  return { core, desktop };
+  const options = JSON.parse(exe.toString("utf8", start, start + size)).runtimeOptions;
+  const bundled = Array.isArray(options.includedFrameworks);
+  const frameworks = options.includedFrameworks ?? options.frameworks ?? [options.framework];
+  const core = frameworks.find(item => item?.name === "Microsoft.NETCore.App")?.version;
+  const desktop = frameworks.find(item => item?.name === "Microsoft.WindowsDesktop.App")?.version;
+  const validVersion = /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/;
+  assert(validVersion.test(desktop || "") && (core === undefined || validVersion.test(core)), "Unable to identify .NET Desktop Runtime");
+  return { core, desktop, bundled };
 }
 
 const escapeHtml = value => String(value)
@@ -130,8 +133,9 @@ const fields = {
   "size-mib": `${(bytes / 1024 ** 2).toFixed(1)} MiB`,
   "size-bytes": bytes.toLocaleString("en-US"),
   sha256: digest,
-  "desktop-runtime": runtime.desktop,
-  "core-runtime": runtime.core,
+  "runtime-requirement": runtime.bundled
+    ? `Microsoft .NET Desktop Runtime ${runtime.desktop}（Windows x64）已随程序发布，无需另行安装。`
+    : `运行前请安装 Microsoft .NET Desktop Runtime ${runtime.desktop.split(".").slice(0, 2).join(".")}（Windows x64，最低版本 ${runtime.desktop}）。`,
   notes: release.body?.trim() || "该版本未提供更新说明。",
 };
 const pages = ["index.html", "compare.html", "downloads/index.html"];

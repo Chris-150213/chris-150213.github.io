@@ -24,7 +24,7 @@ npm run check
 
 在启动器仓库或官网仓库的 GitHub Releases 发布新版，附上 Windows x64 EXE 即可。标签用 `v0.2.3-alpha` 这类版本号，附件可用 `Boat Chris Craft Launcher.exe` 或 `BoatChrisCraftLauncher-windowsx64.exe`。
 
-官网在每小时的 00、05、10、15 等分钟检查两个仓库，按发布时间选择最近一个已公开发布、含匹配附件的版本。工作流核对文件大小、SHA-256 与 Windows x64 架构，读取内置 .NET 版本，再一起部署下载文件、版本号、校验值和版本说明。失败时保留上次成功部署的版本。
+官网在每小时的 00、05、10、15 等分钟检查两个仓库，按发布时间选择最近一个已公开发布、含匹配附件的版本。工作流核对文件大小、SHA-256 与 Windows x64 架构，读取 .NET 运行时版本及其是否内置，再一起部署下载文件、版本号、校验值和版本说明。失败时保留上次成功部署的版本。
 
 下载入口为 `https://bccl.dpdns.org/downloads/`，文件名为 `BoatChrisCraftLauncher-windowsx64.exe`。如需立即同步，可在官网仓库的 Actions 中运行 **Sync launcher and publish website**。排查时可用 `node scripts/build-pages.mjs` 在本地生成带下载文件的网站副本。
 
@@ -40,7 +40,7 @@ Boat 是开发者人名。页面使用方块、几何与工作台意象，取消
 
 ## 优点与启动器对比
 
-优点依据提供的 BCCL Alpha 0.2.2 EXE 实际工作台、下载页、启动设置、个性化界面，以及配套源码核对，包括快捷工作台、内置 MCTier 协作、双来源 Java 下载、可调玻璃效果、完整单文件交付和可恢复的优化选项。未将同条件下未经测量的性能或帧数差异写为事实。
+优点依据提供的 BCCL EXE 实际工作台、下载页、启动设置、个性化界面，以及配套源码核对，包括快捷工作台、内置 MCTier 协作、双来源 Java 下载、可调玻璃效果、完整单文件交付和可恢复的优化选项。未将同条件下未经测量的性能或帧数差异写为事实。
 
 `compare.html` 左侧固定 BCCL，右侧可选 PCL、PCL-CE、HMCL，分为安装与管理、联机与协作、外观体验、适用与取舍四类。`comparison-data.js` 保存文案和资料链接；`compare.js` 负责切换、键盘操作及 URL 状态。BCCL 共保留两条使用限制：当前发布仅 Windows x64；完整包较大且首次需准备缓存。正文与对比页的主操作不依赖远程 API。
 
