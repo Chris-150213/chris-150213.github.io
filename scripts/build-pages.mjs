@@ -6,12 +6,12 @@ import { join } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createReadStream, createWriteStream } from "node:fs";
+import { cnbReleaseLink, publishCnbRelease } from "./publish-cnb.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dist = join(root, "dist");
 const downloadName = "BoatChrisCraftLauncher-windowsx64.exe";
-const siteRepo = "Chris-150213/chris-150213.github.io";
-const sourceRepos = [siteRepo, "123ugbu1312u/Boat-Chris-Craft-Launcher"];
+const sourceRepo = "123ugbu1312u/Boat-Chris-Craft-Launcher";
 const website = "https://bccl.dpdns.org";
 const tags = /^v?(\d+\.\d+(?:\.\d+){0,2})(?:-(alpha|beta|rc|preview)(?:[.-](\d+))?)?$/i;
 const supportedNames = [
@@ -79,7 +79,7 @@ const escapeHtml = value => String(value)
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
   .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 
-const releases = (await Promise.all(sourceRepos.map(fetchReleases))).flat();
+const releases = await fetchReleases(sourceRepo);
 releases.sort((a, b) => Date.parse(b.release.published_at) - Date.parse(a.release.published_at));
 const selected = releases[0];
 assert(selected, "No published BCCL Windows x64 release found");
@@ -90,12 +90,15 @@ const url = new URL(asset.browser_download_url);
 assert(url.origin === "https://github.com" && url.pathname.startsWith(`/${repo}/releases/download/`), "Unexpected release download source");
 
 const syncKey = `${repo}:${release.id}:${asset.id}:${digest}:${release.updated_at}`;
+const cnbToken = process.env.CNB_RELEASE_TOKEN;
+const cnbLink = cnbReleaseLink(release.tag_name, digest, downloadName);
+let current;
 if (process.env.GITHUB_EVENT_NAME === "schedule") {
-  const current = await fetch(`${website}/downloads/release.json`, {
+  current = await fetch(`${website}/downloads/release.json`, {
     cache: "no-store",
     signal: AbortSignal.timeout(15_000),
   }).then(response => response.ok ? response.json() : null).catch(() => null);
-  if (current?.syncKey === syncKey) {
+  if (current?.syncKey === syncKey && (!cnbToken || current.cnbMirror === cnbLink.url)) {
     await appendFile(process.env.GITHUB_OUTPUT, "deploy=false\n");
     console.log(`Already published: ${repo} ${release.tag_name}.`);
     process.exit(0);
@@ -128,6 +131,20 @@ const runtime = readRuntime(await readFile(dest));
 const [, number, channel, channelNumber] = tag;
 const channelName = { alpha: "Alpha", beta: "Beta", rc: "RC", preview: "Preview" }[channel?.toLowerCase()];
 const version = channelName ? `${channelName} ${number}${channelNumber ? ` (${channelNumber})` : ""}` : number;
+let cnbMirror = null;
+if (cnbToken) {
+  try {
+    await publishCnbRelease({ token: cnbToken, link: cnbLink, version, release, dest, bytes, digest, downloadName });
+    cnbMirror = cnbLink.url;
+    console.log(`Verified public CNB download: ${cnbMirror}`);
+  } catch (error) {
+    console.warn(`CNB mirror unavailable. ${error.message}`);
+    if (current?.syncKey === syncKey) {
+      await appendFile(process.env.GITHUB_OUTPUT, "deploy=false\n");
+      process.exit(0);
+    }
+  }
+}
 const fields = {
   version,
   "size-mib": `${(bytes / 1024 ** 2).toFixed(1)} MiB`,
@@ -141,6 +158,7 @@ const fields = {
 const pages = ["index.html", "compare.html", "downloads/index.html"];
 for (const page of pages) {
   const template = await readFile(join(root, page), "utf8");
+  const localDownload = `${page === "downloads/index.html" ? "./" : "./downloads/"}${downloadName}?v=${digest.slice(0, 12)}`;
   const rendered = template.replace(
     /<!-- release:([\w-]+) -->[\s\S]*?<!-- \/release:\1 -->/g,
     (_, key) => {
@@ -148,12 +166,17 @@ for (const page of pages) {
       return escapeHtml(fields[key]);
     },
   ).replace(/data-hash="[0-9a-f]{64}"/g, `data-hash="${digest}"`)
-    .replace(/href="([^"]+BoatChrisCraftLauncher-windowsx64\.exe)"/g, `href="$1?v=${digest.slice(0, 12)}"`);
+    .replace(/href="([^"]+BoatChrisCraftLauncher-windowsx64\.exe)"/g, (_, relativePath) => {
+      return `href="${escapeHtml(cnbMirror ?? `${relativePath}?v=${digest.slice(0, 12)}`)}"`;
+    })
+    .replace("<!-- download-backup -->", cnbMirror
+      ? `<a class="text-link" href="${localDownload}" download="${downloadName}">备用下载</a>`
+      : "");
   await writeFile(join(dist, page), rendered);
 }
 for (const name of [".nojekyll", "CNAME", "assets", "styles.css", "app.js", "themes.js", "compare.js", "comparison-data.js"]) {
   await cp(join(root, name), join(dist, name), { recursive: true });
 }
-await writeFile(join(dist, "downloads", "release.json"), `${JSON.stringify({ syncKey, version, tag: release.tag_name, bytes, sha256: digest, runtime }, null, 2)}\n`);
+await writeFile(join(dist, "downloads", "release.json"), `${JSON.stringify({ syncKey, version, tag: release.tag_name, bytes, sha256: digest, runtime, cnbMirror }, null, 2)}\n`);
 if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, "deploy=true\n");
 console.log(`Verified ${repo} ${release.tag_name}, ${bytes} bytes, SHA-256 ${digest}. .NET Desktop Runtime ${runtime.desktop}.`);
