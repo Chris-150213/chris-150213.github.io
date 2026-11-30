@@ -395,6 +395,21 @@ h1 > span {
 .hero-buttons .button-primary {
   min-width: 225px;
 }
+.hero-buttons .button-primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+.hero-download-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 11px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
 .download-caption {
   display: flex;
   justify-content: center;

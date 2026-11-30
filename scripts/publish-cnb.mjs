@@ -8,7 +8,10 @@ const releasePath = `/${repository}/-/releases`;
 
 export function cnbReleaseLink(sourceTag, digest, downloadName) {
   // If a GitHub asset is replaced under the same tag, keep the old URL immutable.
-  const tag = `${sourceTag}-${digest.slice(0, 16)}`;
+  const prefix = /^[a-z0-9][a-z0-9._-]{0,79}$/i.test(sourceTag)
+    ? sourceTag
+    : `release-${createHash("sha256").update(sourceTag).digest("hex").slice(0, 16)}`;
+  const tag = `${prefix}-${digest.slice(0, 16)}`;
   const url = `https://cnb.cool${releasePath}/download/${tag}/${downloadName}`;
   return { tag, url };
 }

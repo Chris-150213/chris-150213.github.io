@@ -168,19 +168,25 @@
             由 Chris 和 BoatMinecraft 打造的 Minecraft Java 版启动器。<br />安装、管理、联机，把热爱装进一个启动器。
           </p>
           <div class="hero-buttons">
-            <a
+            <button
+              id="stable-download"
+              type="button"
               class="button button-primary"
-              href="./downloads/BoatChrisCraftLauncher-windowsx64.exe"
-              download="BoatChrisCraftLauncher-windowsx64.exe"
+              aria-describedby="stable-download-status"
+              disabled
               ><svg aria-hidden="true" class="icon">
                 <use href="#i-download" /></svg
-              >免费下载 BCCL</a
+              >免费下载 BCCL</button
             ><a class="button button-outline" href="#features"
               >认识 BCCL
               <svg aria-hidden="true" class="icon">
                 <use href="#i-chevron" /></svg
             ></a>
           </div>
+          <p class="hero-download-options">
+            <a id="latest-download" class="text-link" href="./downloads/BoatChrisCraftLauncher-windowsx64.exe" download="BoatChrisCraftLauncher-windowsx64.exe">下载最新版(可能不稳定)</a>
+            <span id="stable-download-status">暂无正式版</span>
+          </p>
           <p class="download-caption">
             <svg aria-hidden="true" class="icon small">
               <use href="#i-windows" />

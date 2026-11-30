@@ -26,6 +26,8 @@ npm run check
 
 官网在每小时的 00、05、10、15 等分钟检查启动器仓库，按发布时间选择最近一个已公开发布、含匹配附件的版本。工作流核对文件大小、SHA-256 与 Windows x64 架构，读取 .NET 运行时版本及其是否内置，再一起部署下载文件、版本号、校验值和版本说明。
 
+首页的「免费下载 BCCL」使用最近发布且包含 EXE 的正式版。正式版须在 GitHub 发布时取消预发布标记，Alpha、Beta 等预览标签也会被排除。「下载最新版(可能不稳定)」按公开 Release 的实际发布时间取最新版，接受预发布。若该版本还未提供匹配的 Windows x64 EXE，首页会提示暂不可下载。
+
 官网仓库的 Actions Secret `CNB_RELEASE_TOKEN` 使用仅限 `bccl.dpdns.org/bccl-downloads` 的 CNB 访问令牌，授权「Tag、Release」读写。CNB 附件通过匿名下载校验后，官网下载按钮使用 CNB，并提供官网下载作为备用。
 
 下载入口为 `https://bccl.dpdns.org/downloads/`，文件名为 `BoatChrisCraftLauncher-windowsx64.exe`。如需立即同步，可在官网仓库的 Actions 中运行 **Sync launcher and publish website**。排查时可用 `node scripts/build-pages.mjs` 在本地生成带下载文件的网站副本。

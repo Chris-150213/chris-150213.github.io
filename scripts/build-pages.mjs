@@ -14,6 +14,7 @@ const downloadName = "BoatChrisCraftLauncher-windowsx64.exe";
 const sourceRepo = "123ugbu1312u/Boat-Chris-Craft-Launcher";
 const website = "https://bccl.dpdns.org";
 const tags = /^v?(\d+\.\d+(?:\.\d+){0,2})(?:-(alpha|beta|rc|preview)(?:[.-](\d+))?)?$/i;
+const previewTag = /(?:^|[._/-])(?:alpha|beta|rc|preview|dev|nightly|snapshot|canary)(?=$|[._/-]|\d)/i;
 const supportedNames = [
   /^BoatChrisCraftLauncher-windowsx64\.exe$/i,
   /^Boat[. _-]?Chris[. _-]?Craft[. _-]?Launcher\.exe$/i,
@@ -25,21 +26,26 @@ async function fetchReleases(repo) {
   if (process.env.GH_TOKEN) {
     headers.Authorization = `Bearer ${process.env.GH_TOKEN}`;
   }
-  const response = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, {
-    headers,
-    signal: AbortSignal.timeout(30_000),
-  });
-  assert(response.ok, `Failed to list releases for ${repo}: ${response.status}`);
-  const releases = await response.json();
-  return releases.map(release => {
-    const tag = tags.exec(release.tag_name);
-    if (release.draft || !release.published_at || !tag) return null;
-    const asset = supportedNames
-      .map(pattern => release.assets.find(file => file.state === "uploaded" && pattern.test(file.name)))
-      .find(Boolean);
-    if (!asset) return null;
-    return { repo, release, asset, tag };
-  }).filter(Boolean);
+  const releases = [];
+  for (let page = 1; ; page++) {
+    const response = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`, {
+      headers,
+      signal: AbortSignal.timeout(30_000),
+    });
+    assert(response.ok, `Failed to list releases for ${repo}: ${response.status}`);
+    const batch = await response.json();
+    releases.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return releases
+    .filter(release => !release.draft && release.published_at)
+    .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at) || b.id - a.id)
+    .map(release => ({
+      release,
+      asset: supportedNames
+        .map(pattern => release.assets.find(file => file.state === "uploaded" && pattern.test(file.name)))
+        .find(Boolean),
+    }));
 }
 
 function readRuntime(exe) {
@@ -79,72 +85,97 @@ const escapeHtml = value => String(value)
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
   .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 
-const releases = await fetchReleases(sourceRepo);
-releases.sort((a, b) => Date.parse(b.release.published_at) - Date.parse(a.release.published_at));
-const selected = releases[0];
-assert(selected, "No published BCCL Windows x64 release found");
-const { repo, release, asset, tag } = selected;
-const digest = /^sha256:([0-9a-f]{64})$/i.exec(asset.digest || "")?.[1]?.toLowerCase();
-assert(digest && Number.isSafeInteger(asset.size) && asset.size > 0 && asset.size < 1_000_000_000, "Release asset must fit GitHub Pages and have a SHA-256 digest");
-const url = new URL(asset.browser_download_url);
-assert(url.origin === "https://github.com" && url.pathname.startsWith(`/${repo}/releases/download/`), "Unexpected release download source");
+function describeRelease({ release, asset }) {
+  const digest = /^sha256:([0-9a-f]{64})$/i.exec(asset.digest || "")?.[1]?.toLowerCase();
+  assert(digest && Number.isSafeInteger(asset.size) && asset.size > 0 && asset.size < 1_000_000_000, "Release asset must fit GitHub Pages and have a SHA-256 digest");
+  const url = new URL(asset.browser_download_url);
+  assert(url.origin === "https://github.com" && url.pathname.startsWith(`/${sourceRepo}/releases/download/`), "Unexpected release download source");
+  const [, number, channel, channelNumber] = tags.exec(release.tag_name) ?? [];
+  const channelName = { alpha: "Alpha", beta: "Beta", rc: "RC", preview: "Preview" }[channel?.toLowerCase()];
+  const version = channelName ? `${channelName} ${number}${channelNumber ? ` (${channelNumber})` : ""}` : (number ?? release.tag_name);
+  return {
+    release, asset, digest, url, version,
+    syncKey: `${sourceRepo}:${release.id}:${asset.id}:${digest}:${release.updated_at}`,
+    cnbLink: cnbReleaseLink(release.tag_name, digest, downloadName),
+  };
+}
 
-const syncKey = `${repo}:${release.id}:${asset.id}:${digest}:${release.updated_at}`;
 const cnbToken = process.env.CNB_RELEASE_TOKEN;
-const cnbLink = cnbReleaseLink(release.tag_name, digest, downloadName);
-let current;
-if (process.env.GITHUB_EVENT_NAME === "schedule") {
-  current = await fetch(`${website}/downloads/release.json`, {
-    cache: "no-store",
-    signal: AbortSignal.timeout(15_000),
-  }).then(response => response.ok ? response.json() : null).catch(() => null);
-  if (current?.syncKey === syncKey && (!cnbToken || current.cnbMirror === cnbLink.url)) {
-    await appendFile(process.env.GITHUB_OUTPUT, "deploy=false\n");
-    console.log(`Already published: ${repo} ${release.tag_name}.`);
-    process.exit(0);
+async function prepareRelease(releaseInfo, directory, localFile) {
+  const { release, asset, digest, url, syncKey, cnbLink, version } = releaseInfo;
+  await mkdir(directory, { recursive: true });
+  const dest = join(directory, downloadName);
+  let source;
+  if (localFile) {
+    source = createReadStream(localFile);
+  } else {
+    const response = await fetch(url, { signal: AbortSignal.timeout(240_000) });
+    assert(response.ok && response.body, `Release download failed: ${response.status}`);
+    source = Readable.fromWeb(response.body);
   }
-}
-
-await mkdir(join(dist, "downloads"), { recursive: true });
-const dest = join(dist, "downloads", downloadName);
-const localFile = process.argv[2];
-let source;
-if (localFile) {
-  source = createReadStream(localFile);
-} else {
-  const response = await fetch(url, { signal: AbortSignal.timeout(240_000) });
-  assert(response.ok && response.body, `Release download failed: ${response.status}`);
-  source = Readable.fromWeb(response.body);
-}
-const checksum = createHash("sha256");
-let bytes = 0;
-await pipeline(source, new Transform({
-  transform(chunk, encoding, next) {
-    bytes += chunk.length;
-    if (bytes > asset.size) return next(new Error("Release download exceeds expected size"));
-    checksum.update(chunk);
-    next(null, chunk);
-  },
-}), createWriteStream(dest));
-assert(bytes === asset.size && checksum.digest("hex") === digest, "Download failed size or SHA-256 verification");
-const runtime = readRuntime(await readFile(dest));
-const [, number, channel, channelNumber] = tag;
-const channelName = { alpha: "Alpha", beta: "Beta", rc: "RC", preview: "Preview" }[channel?.toLowerCase()];
-const version = channelName ? `${channelName} ${number}${channelNumber ? ` (${channelNumber})` : ""}` : number;
-let cnbMirror = null;
-if (cnbToken) {
-  try {
-    await publishCnbRelease({ token: cnbToken, link: cnbLink, version, release, dest, bytes, digest, downloadName });
-    cnbMirror = cnbLink.url;
-    console.log(`Verified public CNB download: ${cnbMirror}`);
-  } catch (error) {
-    console.warn(`CNB mirror unavailable. ${error.message}`);
-    if (current?.syncKey === syncKey) {
-      await appendFile(process.env.GITHUB_OUTPUT, "deploy=false\n");
-      process.exit(0);
+  const checksum = createHash("sha256");
+  let bytes = 0;
+  await pipeline(source, new Transform({
+    transform(chunk, encoding, next) {
+      bytes += chunk.length;
+      if (bytes > asset.size) return next(new Error("Release download exceeds expected size"));
+      checksum.update(chunk);
+      next(null, chunk);
+    },
+  }), createWriteStream(dest));
+  assert(bytes === asset.size && checksum.digest("hex") === digest, "Download failed size or SHA-256 verification");
+  const runtime = readRuntime(await readFile(dest));
+  let cnbMirror = null;
+  if (cnbToken) {
+    try {
+      await publishCnbRelease({ token: cnbToken, link: cnbLink, version, release, dest, bytes, digest, downloadName });
+      cnbMirror = cnbLink.url;
+      console.log(`Verified public CNB download: ${cnbMirror}`);
+    } catch (error) {
+      console.warn(`CNB mirror unavailable for ${release.tag_name}. ${error.message}`);
     }
   }
+  console.log(`Verified ${sourceRepo} ${release.tag_name}, ${bytes} bytes, SHA-256 ${digest}. .NET Desktop Runtime ${runtime.desktop}.`);
+  return { syncKey, version, tag: release.tag_name, bytes, sha256: digest, runtime, cnbMirror };
 }
+
+const releases = await fetchReleases(sourceRepo);
+const selected = releases.find(entry => entry.asset);
+assert(selected, "No published BCCL Windows x64 release found");
+const latest = describeRelease(selected);
+const latestAvailable = selected === releases[0];
+const stableEntry = releases.find(({ release, asset }) =>
+  asset && release.prerelease === false && !previewTag.test(release.tag_name),
+);
+const stable = stableEntry === selected ? latest : (stableEntry && describeRelease(stableEntry));
+
+const current = process.env.GITHUB_EVENT_NAME === "schedule" ? await fetch(`${website}/downloads/release.json`, {
+  cache: "no-store",
+  signal: AbortSignal.timeout(15_000),
+}).then(response => response.ok ? response.json() : null).catch(() => null) : null;
+const sameSelection = current?.syncKey === latest.syncKey
+  && current.latestAvailable === latestAvailable && current.stable?.syncKey === stable?.syncKey;
+async function skipDeployment() {
+  await appendFile(process.env.GITHUB_OUTPUT, "deploy=false\n");
+  console.log(`Already published: ${latest.release.tag_name} (stable: ${stable?.release.tag_name ?? "none"}).`);
+}
+if (sameSelection && (!cnbToken || (current.cnbMirror === latest.cnbLink.url
+  && current.stable?.cnbMirror === stable?.cnbLink.url))) {
+  await skipDeployment();
+  process.exit(0);
+}
+
+const downloads = join(dist, "downloads");
+const [latestFile, distinctStableFile] = await Promise.all([
+  prepareRelease(latest, downloads, process.argv[2]),
+  stable && stable !== latest ? prepareRelease(stable, join(downloads, "stable")) : null,
+]);
+const stableFile = stable === latest ? latestFile : distinctStableFile;
+if (sameSelection && current.cnbMirror === latestFile.cnbMirror && current.stable?.cnbMirror === stableFile?.cnbMirror) {
+  await skipDeployment();
+  process.exit(0);
+}
+const { version, bytes, sha256: digest, runtime, cnbMirror } = latestFile;
 const fields = {
   version,
   "size-mib": `${(bytes / 1024 ** 2).toFixed(1)} MiB`,
@@ -153,13 +184,13 @@ const fields = {
   "runtime-requirement": runtime.bundled
     ? `Microsoft .NET Desktop Runtime ${runtime.desktop}（Windows x64）已随程序发布，无需另行安装。`
     : `运行前请安装 Microsoft .NET Desktop Runtime ${runtime.desktop.split(".").slice(0, 2).join(".")}（Windows x64，最低版本 ${runtime.desktop}）。`,
-  notes: release.body?.trim() || "该版本未提供更新说明。",
+  notes: latest.release.body?.trim() || "该版本未提供更新说明。",
 };
 const pages = ["index.html", "compare.html", "downloads/index.html"];
 for (const page of pages) {
   const template = await readFile(join(root, page), "utf8");
   const localDownload = `${page === "downloads/index.html" ? "./" : "./downloads/"}${downloadName}?v=${digest.slice(0, 12)}`;
-  const rendered = template.replace(
+  let rendered = template.replace(
     /<!-- release:([\w-]+) -->[\s\S]*?<!-- \/release:\1 -->/g,
     (_, key) => {
       assert(Object.hasOwn(fields, key), `Unknown release field: ${key}`);
@@ -172,11 +203,23 @@ for (const page of pages) {
     .replace("<!-- download-backup -->", cnbMirror
       ? `<a class="text-link" href="${localDownload}" download="${downloadName}">备用下载</a>`
       : "");
+  if (page === "index.html" && stableFile) {
+    const stablePath = stable === latest ? localDownload
+      : `./downloads/stable/${downloadName}?v=${stableFile.sha256.slice(0, 12)}`;
+    const stableUrl = escapeHtml(stableFile.cnbMirror ?? stablePath);
+    rendered = rendered
+      .replace(/<button\s+id="stable-download"[^>]*>([\s\S]*?)<\/button>/,
+        (_, content) => `<a id="stable-download" class="button button-primary" href="${stableUrl}" download="${downloadName}">${content}</a>`)
+      .replace('<span id="stable-download-status">暂无正式版</span>', "");
+  }
+  if (page === "index.html" && !latestAvailable) {
+    rendered = rendered.replace(/<a id="latest-download"[^>]*>[^<]*<\/a>/,
+      '<span id="latest-download">最新版暂无 Windows x64 EXE</span>');
+  }
   await writeFile(join(dist, page), rendered);
 }
 for (const name of [".nojekyll", "CNAME", "assets", "styles.css", "app.js", "themes.js", "compare.js", "comparison-data.js"]) {
   await cp(join(root, name), join(dist, name), { recursive: true });
 }
-await writeFile(join(dist, "downloads", "release.json"), `${JSON.stringify({ syncKey, version, tag: release.tag_name, bytes, sha256: digest, runtime, cnbMirror }, null, 2)}\n`);
+await writeFile(join(downloads, "release.json"), `${JSON.stringify({ ...latestFile, latestAvailable, stable: stableFile }, null, 2)}\n`);
 if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, "deploy=true\n");
-console.log(`Verified ${repo} ${release.tag_name}, ${bytes} bytes, SHA-256 ${digest}. .NET Desktop Runtime ${runtime.desktop}.`);
