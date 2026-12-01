@@ -21,6 +21,19 @@
   place-items: center;
   padding: 1rem;
 }
+.tools-menu {
+  text-align: center;
+}
+.tools-title {
+  font-size: clamp(1.65rem, 3vw, 2.2rem);
+  letter-spacing: 0;
+}
+.tools-byline {
+  margin-top: 0.35rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
 .tools-capsule.button {
   min-height: 3.6rem;
   padding-inline: 2.4rem;
@@ -43,10 +56,19 @@
   text-underline-offset: 0.2em;
 }
 .skin-back { justify-self: end; }
-.skin-gallery-title {
+.skin-heading {
   grid-column: 2;
+  text-align: center;
+}
+.skin-gallery-title {
   font-size: 1.1rem;
   letter-spacing: 0;
+}
+.skin-gallery-note {
+  margin-top: 0.2rem;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  color: var(--muted);
 }
 .skin-gallery {
   width: min(96rem, calc(100% - 2.5rem));
@@ -161,5 +183,6 @@
   .skin-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .skin-bar { gap: 0.25rem; }
   .skin-gallery-title { font-size: 0.875rem; }
+  .skin-gallery-note { font-size: 0.8125rem; }
   .skin-back { padding-inline: 0.25rem; }
 }
