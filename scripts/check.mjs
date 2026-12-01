@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path";
 import { categories, bccl, launchers } from "../comparison-data.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const pages = ["index.html", "compare.html", "downloads/index.html"];
+const pages = ["index.html", "compare.html", "downloads/index.html", "Tools/index.html", "Tools/skins/index.html"];
 const downloadPath = resolve(root, "downloads/BoatChrisCraftLauncher-windowsx64.exe");
 let totalIds = 0;
 for (const page of pages) {
@@ -64,6 +64,8 @@ const codeFiles = [
   "themes.js",
   "compare.js",
   "comparison-data.js",
+  "Tools/tools.css",
+  "Tools/skins/skins.js",
 ];
 const source = (
   await Promise.all(

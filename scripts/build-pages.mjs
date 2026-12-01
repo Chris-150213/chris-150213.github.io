@@ -218,7 +218,7 @@ for (const page of pages) {
   }
   await writeFile(join(dist, page), rendered);
 }
-for (const name of [".nojekyll", "CNAME", "assets", "styles.css", "app.js", "themes.js", "compare.js", "comparison-data.js"]) {
+for (const name of [".nojekyll", "CNAME", "assets", "styles.css", "app.js", "themes.js", "compare.js", "comparison-data.js", "Tools"]) {
   await cp(join(root, name), join(dist, name), { recursive: true });
 }
 await writeFile(join(downloads, "release.json"), `${JSON.stringify({ ...latestFile, latestAvailable, stable: stableFile }, null, 2)}\n`);

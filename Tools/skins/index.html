@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f8f2" />
+    <title>Little Skin皮肤库 · BCCL</title>
+    <link rel="icon" href="../../assets/icon.ico" sizes="any" />
+    <script src="../../themes.js"></script>
+    <link rel="stylesheet" href="../../styles.css" />
+    <link rel="stylesheet" href="../tools.css" />
+    <script src="./skins.js" defer></script>
+  </head>
+  <body class="tools-page">
+    <header class="site-header">
+      <div class="tools-bar skin-bar">
+        <nav class="skin-account" aria-label="LittleSkin 账户">
+          <a href="https://littleskin.cn/auth/login" target="_blank" rel="noopener">登录</a>
+          <a href="https://littleskin.cn/auth/register" target="_blank" rel="noopener">注册</a>
+        </nav>
+        <h1 class="skin-gallery-title">Little Skin皮肤库</h1>
+        <a class="skin-back" href="../">更多工具</a>
+      </div>
+    </header>
+    <main class="skin-gallery" aria-label="LittleSkin 公开皮肤">
+      <ul id="skins" class="skin-list"></ul>
+      <p id="skin-status" class="skin-status" role="status">正在加载皮肤…</p>
+      <button class="button button-small button-outline skin-more" id="skin-more" type="button" hidden>加载更多</button>
+      <div id="skin-sentinel" aria-hidden="true"></div>
+      <noscript><p class="skin-status"><a class="text-link" href="https://littleskin.cn/skinlib">前往 LittleSkin 皮肤库</a></p></noscript>
+    </main>
+    <template id="skin-card">
+      <li>
+        <a class="skin-card" target="_blank" rel="noopener">
+          <div class="skin-preview">
+            <img alt="" loading="lazy" decoding="async" />
+            <span class="skin-hd" hidden>HD</span>
+          </div>
+          <div class="skin-meta">
+            <strong class="skin-name"></strong>
+            <div class="skin-labels">
+              <span class="skin-model"></span>
+              <span class="skin-author"></span>
+              <span class="skin-likes"><span aria-hidden="true">♥</span> <span class="skin-count"></span></span>
+            </div>
+          </div>
+        </a>
+      </li>
+    </template>
+  </body>
+</html>

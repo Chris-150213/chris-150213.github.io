@@ -20,7 +20,7 @@ createServer(async (request, response) => {
     );
     const file = resolve(
       root,
-      `.${pathname === "/" ? "/index.html" : pathname}`,
+      `.${pathname.endsWith("/") ? `${pathname}index.html` : pathname}`,
     );
     const localPath = relative(root, file);
     if (
