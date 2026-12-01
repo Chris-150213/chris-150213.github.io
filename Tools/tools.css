@@ -10,6 +10,11 @@
   display: flex;
   align-items: center;
 }
+.tools-bar .brand-sub {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
 .tools-home {
   min-height: calc(100svh - var(--tools-header) - 1px);
   display: grid;
