@@ -17,7 +17,8 @@ for (const page of pages) {
     if (ref.startsWith("#"))
       assert(ids.includes(ref.slice(1)), `${page}: missing ${ref}`);
     else if (ref.startsWith("./") || ref.startsWith("../")) {
-      const [path, anchor] = ref.split("#");
+      const [resource, anchor] = ref.split("#");
+      const [path] = resource.split("?");
       const targetPath = resolve(root, dirname(page), path);
       if (targetPath === downloadPath) continue; // The Pages build provides the verified EXE.
       await access(targetPath);

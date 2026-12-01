@@ -2,6 +2,7 @@ const littleSkin = "https://littleskin.cn";
 const list = document.querySelector("#skins");
 const template = document.querySelector("#skin-card");
 const status = document.querySelector("#skin-status");
+const downloadStatus = document.querySelector("#skin-download-status");
 const more = document.querySelector("#skin-more");
 const sentinel = document.querySelector("#skin-sentinel");
 const seen = new Set();
@@ -14,6 +15,36 @@ const observer = "IntersectionObserver" in window
     }, { rootMargin: "260px 0px" })
   : null;
 
+async function downloadSkin(skin, button) {
+  button.disabled = true;
+  downloadStatus.hidden = true;
+  try {
+    const response = await fetch(`${littleSkin}/raw/${skin.tid}`, {
+      credentials: "omit",
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) throw new Error(`LittleSkin HTTP ${response.status}`);
+    const png = await response.blob();
+    if (png.type !== "image/png" || !png.size) throw new Error("LittleSkin did not return a PNG");
+
+    const filename = (skin.name || "").replace(/[<>:"/\\|?*]/g, "_")
+      .replace(/\.png$/i, "").trim().slice(0, 100) || `LittleSkin-${skin.tid}`;
+    const url = URL.createObjectURL(png);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${filename}.png`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  } catch {
+    downloadStatus.textContent = "皮肤下载失败，请稍后重试。";
+    downloadStatus.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function renderSkins(items) {
   const cards = document.createDocumentFragment();
   for (const skin of items) {
@@ -21,7 +52,9 @@ function renderSkins(items) {
         || !["steve", "alex"].includes(skin.type) || seen.has(skin.tid)) continue;
     const card = template.content.cloneNode(true);
     const name = skin.name || "未命名皮肤";
-    card.querySelector("a").href = `${littleSkin}/skinlib/show/${skin.tid}`;
+    const button = card.querySelector("button");
+    button.setAttribute("aria-label", `下载 ${name} 皮肤`);
+    button.addEventListener("click", () => void downloadSkin(skin, button));
     card.querySelector("img").src = `${littleSkin}/preview/${skin.tid}`;
     card.querySelector(".skin-hd").hidden = !skin.hd;
     const title = card.querySelector(".skin-name");
