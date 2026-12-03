@@ -81,6 +81,43 @@ function readRuntime(exe) {
   return { core, desktop, bundled };
 }
 
+function readProductVersion(exe) {
+  const pe = exe.readUInt32LE(0x3c);
+  const table = pe + 24 + exe.readUInt16LE(pe + 20);
+  const count = exe.readUInt16LE(pe + 6);
+  if (table + count * 40 > exe.length) return null;
+  for (let index = 0; index < count; index++) {
+    const section = table + index * 40;
+    if (exe.toString("ascii", section, section + 8) !== ".rsrc\0\0\0") continue;
+    const start = exe.readUInt32LE(section + 20);
+    const end = start + exe.readUInt32LE(section + 16);
+    if (end > exe.length) return null;
+    const key = Buffer.from("ProductVersion\0", "utf16le");
+    const offset = exe.subarray(start, end).indexOf(key);
+    if (offset < 6) return null;
+    const header = start + offset - 6;
+    const size = exe.readUInt16LE(header);
+    const words = exe.readUInt16LE(header + 2);
+    const value = Math.ceil((header + 6 + key.length) / 4) * 4;
+    if (exe.readUInt16LE(header + 4) !== 1 || words === 0 || header + size > end || value + words * 2 > header + size) return null;
+    return exe.toString("utf16le", value, value + words * 2).replace(/\0$/, "").split("+", 1)[0];
+  }
+  return null;
+}
+
+function releaseVersion(sourceTag, productVersion) {
+  const published = tags.exec(sourceTag);
+  const embedded = tags.exec(productVersion ?? "");
+  const useEmbedded = published && embedded && published[2]?.toLowerCase() === embedded[2]?.toLowerCase();
+  const [, number, channel, channelNumber] = (useEmbedded ? embedded : published) ?? [];
+  const channelName = { alpha: "Alpha", beta: "Beta", rc: "RC", preview: "Preview" }[channel?.toLowerCase()];
+  const tag = useEmbedded && sourceTag.replace(/^v/i, "").toLowerCase() !== productVersion.toLowerCase()
+    ? `v${productVersion.toLowerCase().replace(/^v/, "")}`
+    : sourceTag;
+  const version = channelName ? `${channelName} ${number}${channelNumber ? ` (${channelNumber})` : ""}` : (number ?? sourceTag);
+  return { tag, version, ...(tag !== sourceTag ? { sourceTag } : {}) };
+}
+
 const escapeHtml = value => String(value)
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
   .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
@@ -90,11 +127,8 @@ function describeRelease({ release, asset }) {
   assert(digest && Number.isSafeInteger(asset.size) && asset.size > 0 && asset.size < 1_000_000_000, "Release asset must fit GitHub Pages and have a SHA-256 digest");
   const url = new URL(asset.browser_download_url);
   assert(url.origin === "https://github.com" && url.pathname.startsWith(`/${sourceRepo}/releases/download/`), "Unexpected release download source");
-  const [, number, channel, channelNumber] = tags.exec(release.tag_name) ?? [];
-  const channelName = { alpha: "Alpha", beta: "Beta", rc: "RC", preview: "Preview" }[channel?.toLowerCase()];
-  const version = channelName ? `${channelName} ${number}${channelNumber ? ` (${channelNumber})` : ""}` : (number ?? release.tag_name);
   return {
-    release, asset, digest, url, version,
+    release, asset, digest, url,
     syncKey: `${sourceRepo}:${release.id}:${asset.id}:${digest}:${release.updated_at}`,
     cnbLink: cnbReleaseLink(release.tag_name, digest, downloadName),
   };
@@ -102,7 +136,7 @@ function describeRelease({ release, asset }) {
 
 const cnbToken = process.env.CNB_RELEASE_TOKEN;
 async function prepareRelease(releaseInfo, directory, localFile) {
-  const { release, asset, digest, url, syncKey, cnbLink, version } = releaseInfo;
+  const { release, asset, digest, url, syncKey, cnbLink } = releaseInfo;
   await mkdir(directory, { recursive: true });
   const dest = join(directory, downloadName);
   let source;
@@ -124,11 +158,16 @@ async function prepareRelease(releaseInfo, directory, localFile) {
     },
   }), createWriteStream(dest));
   assert(bytes === asset.size && checksum.digest("hex") === digest, "Download failed size or SHA-256 verification");
-  const runtime = readRuntime(await readFile(dest));
+  const executable = await readFile(dest);
+  const runtime = readRuntime(executable);
+  const identity = releaseVersion(release.tag_name, readProductVersion(executable));
+  if (identity.sourceTag) {
+    console.warn(`Release tag ${identity.sourceTag} differs from the executable version ${identity.tag}; using the executable version in the website manifest.`);
+  }
   let cnbMirror = null;
   if (cnbToken) {
     try {
-      await publishCnbRelease({ token: cnbToken, link: cnbLink, version, release, dest, bytes, digest, downloadName });
+      await publishCnbRelease({ token: cnbToken, link: cnbLink, version: identity.version, release, dest, bytes, digest, downloadName });
       cnbMirror = cnbLink.url;
       console.log(`Verified public CNB download: ${cnbMirror}`);
     } catch (error) {
@@ -136,7 +175,7 @@ async function prepareRelease(releaseInfo, directory, localFile) {
     }
   }
   console.log(`Verified ${sourceRepo} ${release.tag_name}, ${bytes} bytes, SHA-256 ${digest}. .NET Desktop Runtime ${runtime.desktop}.`);
-  return { syncKey, version, tag: release.tag_name, bytes, sha256: digest, runtime, cnbMirror };
+  return { syncKey, ...identity, bytes, sha256: digest, runtime, cnbMirror };
 }
 
 const releases = await fetchReleases(sourceRepo);
