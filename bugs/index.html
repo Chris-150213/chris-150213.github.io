@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BUG反馈 · BCCL</title>
+    <link rel="icon" href="../assets/icon.ico" sizes="any" />
+    <script src="../themes.js"></script>
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="./feedback.css" />
+    <script type="module" src="./feedback.js"></script>
+  </head>
+  <body>
+    <header class="site-header feedback-header">
+      <a class="brand" href="../" aria-label="返回 BCCL 首页">
+        <img src="../assets/icon.ico" width="38" height="38" alt="" />
+        <span>BCCL</span>
+      </a>
+    </header>
+    <main class="feedback-page">
+      <div class="feedback-heading">
+        <h1>BUG反馈</h1>
+        <button id="new-report" class="button button-primary feedback-add" type="button" aria-label="新建反馈" aria-controls="report-dialog" aria-haspopup="dialog">+</button>
+      </div>
+      <p id="page-status" class="feedback-status" role="status">正在加载反馈…</p>
+      <div id="report-list" class="feedback-list"></div>
+      <button id="load-more" class="button button-outline" type="button" hidden>加载更多</button>
+    </main>
+    <dialog id="report-dialog" class="feedback-dialog" aria-labelledby="report-title">
+      <form id="report-form" class="feedback-form" method="post">
+        <h2 id="report-title">新建反馈</h2>
+        <p class="feedback-note">发送后的内容会公开显示，请勿填写账号、密码或个人信息。</p>
+        <label>标题<input name="title" maxlength="100" required /></label>
+        <label>正文<textarea name="description" rows="6" maxlength="4000" required></textarea></label>
+        <p id="submit-status" class="feedback-status" role="status"></p>
+        <div class="feedback-actions">
+          <button id="cancel-report" class="button button-outline" type="button">取消</button>
+          <button class="button button-primary" type="submit">发送</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

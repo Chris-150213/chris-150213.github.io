@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>反馈管理 · BCCL</title>
+    <link rel="icon" href="../../assets/icon.ico" sizes="any" />
+    <script src="../../themes.js"></script>
+    <link rel="stylesheet" href="../../styles.css" />
+    <link rel="stylesheet" href="../feedback.css" />
+    <script type="module" src="./admin.js"></script>
+  </head>
+  <body>
+    <main class="feedback-page">
+      <div class="feedback-heading">
+        <h1>BUG反馈管理</h1>
+        <button id="logout" class="button button-outline" type="button">退出登录</button>
+      </div>
+      <p id="page-status" class="feedback-status" role="status">正在加载反馈…</p>
+      <div id="report-list" class="feedback-list"></div>
+      <button id="load-more" class="button button-outline" type="button" hidden>加载更多</button>
+      <form id="manage-form" class="feedback-form feedback-card" method="post" hidden>
+        <label>处理状态
+          <select name="status">
+            <option value="pending">待处理</option>
+            <option value="working">处理中</option>
+            <option value="resolved">已解决</option>
+          </select>
+        </label>
+        <label class="feedback-check"><input name="visible" type="checkbox" /> 在公开反馈区显示</label>
+        <p id="manage-status" class="feedback-status" role="status"></p>
+        <div class="feedback-actions">
+          <a class="button button-outline" href="./">返回列表</a>
+          <button class="button button-primary" type="submit">保存</button>
+        </div>
+      </form>
+    </main>
+  </body>
+</html>

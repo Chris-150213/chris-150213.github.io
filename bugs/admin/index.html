@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>反馈管理登录 · BCCL</title>
+    <link rel="icon" href="../../assets/icon.ico" sizes="any" />
+    <script src="../../themes.js"></script>
+    <link rel="stylesheet" href="../../styles.css" />
+    <link rel="stylesheet" href="../feedback.css" />
+    <script type="module" src="./admin.js"></script>
+  </head>
+  <body>
+    <main class="feedback-page feedback-login">
+      <form id="login-form" class="feedback-form feedback-card" method="post">
+        <h1>BUG反馈管理</h1>
+        <label>管理员密码<input type="password" name="password" autocomplete="current-password" maxlength="256" required /></label>
+        <p id="login-status" class="feedback-status" role="status"></p>
+        <button class="button button-primary" type="submit">登录</button>
+      </form>
+    </main>
+  </body>
+</html>
