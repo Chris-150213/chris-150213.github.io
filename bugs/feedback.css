@@ -1,0 +1,153 @@
+.feedback-header {
+  padding: 0.8rem clamp(1rem, 4vw, 3rem);
+}
+
+.feedback-page {
+  width: min(46rem, calc(100% - 2rem));
+  margin: clamp(2rem, 7vw, 5rem) auto;
+}
+
+.feedback-heading,
+.feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.feedback-heading {
+  justify-content: space-between;
+}
+
+.feedback-actions {
+  justify-content: flex-end;
+}
+
+.feedback-page h1 {
+  font-size: clamp(1.75rem, 5vw, 2.6rem);
+}
+
+.feedback-add {
+  width: 3rem;
+  height: 3rem;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.feedback-list,
+.feedback-form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.feedback-form[hidden],
+.feedback-page button[hidden] {
+  display: none;
+}
+
+.feedback-list + button,
+.feedback-list + button + form {
+  margin-top: 1rem;
+}
+
+.feedback-card,
+.feedback-dialog {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: clamp(1rem, 4vw, 1.45rem);
+  background: var(--surface);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.feedback-dialog {
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+}
+
+.feedback-dialog::backdrop {
+  background: rgb(0 0 0 / 48%);
+}
+
+.feedback-card h2,
+.feedback-form h2 {
+  font-size: 1.25rem;
+}
+
+.feedback-card h2 a {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.feedback-note,
+.feedback-status,
+.feedback-meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.feedback-status:empty {
+  display: none;
+}
+
+.feedback-heading + .feedback-status {
+  margin-top: 0.45rem;
+}
+
+.feedback-list {
+  margin-top: 1rem;
+}
+
+.feedback-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.65rem;
+  align-items: center;
+  margin-top: 0.4rem;
+}
+
+.feedback-badge {
+  border-radius: 999px;
+  background: var(--accent-soft);
+  padding: 0.15rem 0.55rem;
+  color: var(--ink);
+}
+
+.feedback-description {
+  margin-top: 0.75rem;
+  white-space: pre-wrap;
+}
+
+.feedback-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.feedback-form label.feedback-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.feedback-form input:not([type="checkbox"]),
+.feedback-form textarea,
+.feedback-form select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
+.feedback-form textarea {
+  resize: vertical;
+}
+
+.feedback-login {
+  width: min(25rem, calc(100% - 2rem));
+}
