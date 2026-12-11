@@ -135,6 +135,7 @@ function describeRelease({ release, asset }) {
 }
 
 const cnbToken = process.env.CNB_RELEASE_TOKEN;
+const requireCnb = process.env.GITHUB_ACTIONS === "true";
 async function prepareRelease(releaseInfo, directory, localFile) {
   const { release, asset, digest, url, syncKey, cnbLink } = releaseInfo;
   await mkdir(directory, { recursive: true });
@@ -165,13 +166,15 @@ async function prepareRelease(releaseInfo, directory, localFile) {
     console.warn(`Release tag ${identity.sourceTag} differs from the executable version ${identity.tag}; using the executable version in the website manifest.`);
   }
   let cnbMirror = null;
-  if (cnbToken) {
+  if (cnbToken || requireCnb) {
     try {
       await publishCnbRelease({ token: cnbToken, link: cnbLink, version: identity.version, release, dest, bytes, digest, downloadName });
       cnbMirror = cnbLink.url;
       console.log(`Verified public CNB download: ${cnbMirror}`);
     } catch (error) {
-      console.warn(`CNB mirror unavailable for ${release.tag_name}. ${error.message}`);
+      const message = `CNB mirror unavailable for ${release.tag_name}. ${error.message}`;
+      if (requireCnb) throw new Error(message);
+      console.warn(message);
     }
   }
   console.log(`Verified ${sourceRepo} ${release.tag_name}, ${bytes} bytes, SHA-256 ${digest}. .NET Desktop Runtime ${runtime.desktop}.`);
@@ -198,7 +201,7 @@ async function skipDeployment() {
   await appendFile(process.env.GITHUB_OUTPUT, "deploy=false\n");
   console.log(`Already published: ${latest.release.tag_name} (stable: ${stable?.release.tag_name ?? "none"}).`);
 }
-if (sameSelection && (!cnbToken || (current.cnbMirror === latest.cnbLink.url
+if (sameSelection && ((!requireCnb && !cnbToken) || (current.cnbMirror === latest.cnbLink.url
   && current.stable?.cnbMirror === stable?.cnbLink.url))) {
   await skipDeployment();
   process.exit(0);

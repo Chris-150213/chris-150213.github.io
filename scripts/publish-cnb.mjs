@@ -38,6 +38,7 @@ async function publicDownloadMatches(url, bytes, digest) {
 
 export async function publishCnbRelease({ token, link, version, release, dest, bytes, digest, downloadName }) {
   if (await publicDownloadMatches(link.url, bytes, digest)) return;
+  assert(token, "CNB_RELEASE_TOKEN is required to upload a missing CNB mirror");
 
   const api = async (url, method, body) => fetch(url, {
     method,
