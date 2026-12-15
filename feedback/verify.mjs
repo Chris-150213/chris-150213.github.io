@@ -14,17 +14,25 @@ async function request(path, { method = "GET", data, auth = false, cookie, sourc
   return response;
 }
 
-const report = { title: `测试 ${randomUUID()}`, description: "测试正文\n<script>文字应保留</script>" };
+const report = { version: "自己编译的测试版", title: `测试 ${randomUUID()}`, description: "测试正文\n<script>文字应保留</script>" };
 assert.doesNotMatch(await (await request("/")).text(), /\/admin/);
 assert.match(await (await request("/admin")).text(), /login-form/);
 await request("/admin/manage.html", { code: 404 });
 await request("/api/admin/reports", { code: 401 });
 await request("/api/reports", { method: "POST", data: report, source: "https://other.example", code: 403 });
 await request("/api/reports", { method: "POST", data: { ...report, title: " " }, code: 400 });
+for (const version of [undefined, "  "]) {
+  await request("/api/reports", { method: "POST", data: { ...report, version }, code: 400 });
+}
+for (const noise of [{ title: "asdfgh" }, { description: "啊啊啊啊" }, { version: "？？？？" }]) {
+  const response = await request("/api/reports", { method: "POST", data: { ...report, ...noise }, code: 400 });
+  assert.equal((await response.json()).error, "不符合Bug反馈标准，请你修改正文（版本或标题）后再尝试提交。");
+}
 const submission = await request("/api/reports", { method: "POST", data: report, code: 201 });
 const cookie = submission.headers.get("Set-Cookie").split(";")[0];
 assert.match(submission.headers.get("Set-Cookie"), /Secure; HttpOnly; SameSite=Strict/);
 const publicReport = (await (await request("/api/reports")).json()).reports.find((item) => item.title === report.title);
+assert.equal(publicReport.version, report.version);
 assert.equal(publicReport.description, report.description);
 assert.equal(publicReport.status, "pending");
 assert(!("id" in publicReport));
@@ -39,7 +47,9 @@ for (const method of ["PATCH", "DELETE"]) {
   await request(ownPath, { method, data: report, cookie: stranger, code: 403 });
   await request(ownPath, { method, data: report, code: 403 });
 }
-report.description = "修改正文";
+await request(ownPath, { method: "PATCH", data: { ...report, version: "" }, cookie, code: 400 });
+report.version = "1.0.0 Alpha";
+report.description = "启动报错 0xc0000005";
 await request(ownPath, { method: "PATCH", data: report, cookie });
 const boat = { username: "Boat", password: "test-boat", extra: "test-boat-extra" };
 await request("/api/session", { method: "POST", data: { ...boat, extra: "wrong" }, code: 401 });
@@ -56,7 +66,9 @@ await request(api, { code: 401 });
 const detail = await request(page, { auth: true });
 assert.equal(detail.headers.get("Cache-Control"), "no-store");
 assert.match(await detail.text(), /manage-form/);
-assert.equal((await (await request(api, { auth: true })).json()).description, report.description);
+const updated = await (await request(api, { auth: true })).json();
+assert.equal(updated.version, report.version);
+assert.equal(updated.description, report.description);
 await request(api, { method: "PATCH", auth: true, data: { status: "resolved", visible: true } });
 assert(!(await (await request("/api/reports")).json()).reports.some((item) => item.title === report.title));
 const hidden = await (await request(api, { auth: true })).json();

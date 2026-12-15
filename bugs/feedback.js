@@ -55,6 +55,11 @@ export function renderReport(report, detailLink = false) {
   badge.className = "feedback-badge";
   badge.textContent = statuses[report.status];
   meta.append(date, badge);
+  if (report.version) {
+    const version = document.createElement("span");
+    version.textContent = "BCCL 版本：" + report.version;
+    meta.append(version);
+  }
   if (report.visible === false) {
     const hidden = document.createElement("span");
     hidden.textContent = "已隐藏";
@@ -140,6 +145,7 @@ if (form) {
     document.querySelector("#report-title").textContent = report ? "修改反馈" : "新建反馈";
     form.querySelector('[type="submit"]').textContent = report ? "保存修改" : "发送";
     form.elements.title.value = report?.title ?? "";
+    form.elements.version.value = report?.version ?? "";
     form.elements.description.value = report?.description ?? "";
     status.textContent = "";
     dialog.showModal();

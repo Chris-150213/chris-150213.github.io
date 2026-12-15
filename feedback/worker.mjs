@@ -69,10 +69,10 @@ function dataKey(env) {
 async function decodeReport(key, row, admin, owner) {
   const { id, nonce, ciphertext, created_at, status, visible } = row;
   const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(nonce), additionalData: encoder.encode(id) }, key, fromBase64(ciphertext));
-  const { title, description } = JSON.parse(decoder.decode(plaintext));
+  const { title, version, description } = JSON.parse(decoder.decode(plaintext));
   return {
     ...(admin ? { id, visible: Boolean(visible) } : owner && row.owner_hash === owner ? { ownId: id } : {}),
-    title, description, createdAt: created_at, status: row.intentional ? "intentional" : status,
+    title, version, description, createdAt: created_at, status: row.intentional ? "intentional" : status,
   };
 }
 
@@ -115,6 +115,16 @@ async function login(request, env) {
   return json({ token, seconds: sessionSeconds });
 }
 
+function obviousNoise(value) {
+  const text = value.normalize("NFKC").toLowerCase().replace(/[\s\p{Cf}]/gu, "");
+  if (!/[\p{L}\p{N}]/u.test(text)) return true;
+  if (/^(\p{L}{1,3})\1{3,}$/u.test(text)) return true;
+  if (/^(?:asdf|qwer|zxcv|qwerty|asdfgh|zxcvbn){2,}$/.test(text)) return true;
+  if (/^[bcdfghjklmnpqrstvwxyz]{9,}$/.test(text)) return true;
+  const rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+  return text.length >= 4 && rows.some(row => row.includes(text) || row.includes([...text].reverse().join("")));
+}
+
 async function submit(request, env, existingId) {
   const token = ownerToken(request);
   if (existingId && !token) fail("无法操作这条反馈。", 403);
@@ -125,16 +135,22 @@ async function submit(request, env, existingId) {
     if (!result.meta.changes) fail("无法操作这条反馈。", 403);
     return json({ ok: true });
   }
-  await limit(request, env, existingId ? "edit" : "submit", existingId ? 20 : 5, 600);
   const input = await body(request);
   const title = typeof input.title === "string" ? input.title.trim() : "";
+  const version = typeof input.version === "string" ? input.version.trim() : "";
   const description = typeof input.description === "string" ? input.description.trim() : "";
   if (!title || title.length > 100 || !description || description.length > 4000) {
     fail("请输入标题（1–100 字）和正文（1–4000 字）。", 400);
   }
+  if (!version) fail("请填写 BCCL 版本。", 400);
+  const filler = /^(?:(\d)\1{3,}|1234567890?|123456|12345|1234)$/;
+  if ([title, version, description].some(obviousNoise) || filler.test(title) || filler.test(description)) {
+    fail("不符合Bug反馈标准，请你修改正文（版本或标题）后再尝试提交。", 400);
+  }
+  await limit(request, env, existingId ? "edit" : "submit", existingId ? 20 : 5, 600);
   const id = existingId ?? crypto.randomUUID();
   const nonce = crypto.getRandomValues(new Uint8Array(12));
-  const plaintext = encoder.encode(JSON.stringify({ title, description }));
+  const plaintext = encoder.encode(JSON.stringify({ title, version, description }));
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, additionalData: encoder.encode(id) }, await dataKey(env), plaintext);
   const encrypted = toBase64(new Uint8Array(ciphertext));
   if (existingId) {
