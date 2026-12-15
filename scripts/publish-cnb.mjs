@@ -53,7 +53,7 @@ export async function publishCnbRelease({ token, link, version, release, dest, b
       tag_name: link.tag,
       target_commitish: "main",
       name: `BCCL ${version}`,
-      body: `Windows x64 国内下载镜像。\n\nSHA-256: ${digest}`,
+      body: `${release.description ?? "Windows x64 国内下载镜像。"}\n\nSHA-256: ${digest}`,
       prerelease: release.prerelease,
     });
   }

@@ -136,10 +136,7 @@ function describeRelease({ release, asset }) {
 
 const cnbToken = process.env.CNB_RELEASE_TOKEN;
 const requireCnb = process.env.GITHUB_ACTIONS === "true";
-async function prepareRelease(releaseInfo, directory, localFile) {
-  const { release, asset, digest, url, syncKey, cnbLink } = releaseInfo;
-  await mkdir(directory, { recursive: true });
-  const dest = join(directory, downloadName);
+async function verifiedDownload(dest, url, size, digest, localFile) {
   let source;
   if (localFile) {
     source = createReadStream(localFile);
@@ -153,12 +150,20 @@ async function prepareRelease(releaseInfo, directory, localFile) {
   await pipeline(source, new Transform({
     transform(chunk, encoding, next) {
       bytes += chunk.length;
-      if (bytes > asset.size) return next(new Error("Release download exceeds expected size"));
+      if (bytes > size) return next(new Error("Download exceeds expected size"));
       checksum.update(chunk);
       next(null, chunk);
     },
   }), createWriteStream(dest));
-  assert(bytes === asset.size && checksum.digest("hex") === digest, "Download failed size or SHA-256 verification");
+  assert(bytes === size && checksum.digest("hex") === digest, "Download failed size or SHA-256 verification");
+  return bytes;
+}
+
+async function prepareRelease(releaseInfo, directory, localFile) {
+  const { release, asset, digest, url, syncKey, cnbLink } = releaseInfo;
+  await mkdir(directory, { recursive: true });
+  const dest = join(directory, downloadName);
+  const bytes = await verifiedDownload(dest, url, asset.size, digest, localFile);
   const executable = await readFile(dest);
   const runtime = readRuntime(executable);
   const identity = releaseVersion(release.tag_name, readProductVersion(executable));
@@ -218,6 +223,41 @@ if (sameSelection && current.cnbMirror === latestFile.cnbMirror && current.stabl
   process.exit(0);
 }
 const { version, bytes, sha256: digest, runtime, cnbMirror } = latestFile;
+const emoji = await prepareEmoji();
+
+async function prepareEmoji() {
+  const downloadName = "builtin-v3.pack.gz";
+  const digest = "2f538e09f787ab7dfac69120be1a7ddf42ff38c4d8521a62aa445a5dd91882f6";
+  const bytes = 103010483;
+  const directory = join(dist, "emoji");
+  const dest = join(directory, downloadName);
+  const source = "https://raw.githubusercontent.com/pmh1314520/MCTier/d6af338e793941e15b777ec8abf6c9109d9591b1/shared/builtin-emoji/" + downloadName;
+  const link = cnbReleaseLink("emoji-v3", digest, downloadName);
+  await mkdir(directory, { recursive: true });
+  // Keep a verified Pages fallback even if the upstream repository moves.
+  for (const url of [source, link.url, `${website}/emoji/${downloadName}`]) {
+    try {
+      await verifiedDownload(dest, url, bytes, digest);
+      break;
+    } catch (error) {
+      if (url.startsWith(website)) throw error;
+      console.warn("Emoji source unavailable, trying next mirror:", error.message);
+    }
+  }
+  let cnbMirror = null;
+  if (cnbToken || requireCnb) {
+    try {
+      await publishCnbRelease({ token: cnbToken, link, version: "联机动态表情 v3", dest, bytes, digest, downloadName,
+        release: { prerelease: false, description: "BCCL 联机动态表情资源包，来源为 pmh1314520/MCTier。" } });
+      cnbMirror = link.url;
+    } catch (error) {
+      console.warn("CNB emoji mirror unavailable, using Pages:", error.message);
+    }
+  }
+  const manifest = { version: 3, count: 566, bytes, sha256: digest, cnbMirror, url: `${website}/emoji/${downloadName}` };
+  await writeFile(join(directory, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+  return manifest;
+}
 const fields = {
   version,
   "size-mib": `${(bytes / 1024 ** 2).toFixed(1)} MiB`,
@@ -232,7 +272,7 @@ const pages = ["index.html", "compare.html", "downloads/index.html"];
 for (const page of pages) {
   const template = await readFile(join(root, page), "utf8");
   const localDownload = `${page === "downloads/index.html" ? "./" : "./downloads/"}${downloadName}?v=${digest.slice(0, 12)}`;
-  let rendered = template.replace(
+  let rendered = template.replace('href="https://bccl.dpdns.org/emoji/builtin-v3.pack.gz"', `href="${escapeHtml(emoji.cnbMirror ?? emoji.url)}"`).replace(
     /<!-- release:([\w-]+) -->[\s\S]*?<!-- \/release:\1 -->/g,
     (_, key) => {
       assert(Object.hasOwn(fields, key), `Unknown release field: ${key}`);
