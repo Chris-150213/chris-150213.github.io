@@ -1,16 +1,23 @@
 const apiRoot = new URL("./api/", import.meta.url);
-const statuses = { pending: "待处理", working: "处理中", resolved: "已解决" };
+const statuses = { pending: "待处理", working: "处理中", resolved: "已修复", intentional: "有意为之" };
 const dates = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+
+let adminToken;
+export function setToken(token) {
+  adminToken = token;
+}
 
 export async function callApi(path, method = "GET", data) {
   let response;
   try {
     response = await fetch(new URL(path, apiRoot), {
       method,
-      ...(data === undefined ? {} : {
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      }),
+      keepalive: method === "DELETE" && path === "session",
+      headers: {
+        ...(adminToken && { Authorization: "Bearer " + adminToken }),
+        ...(data !== undefined && { "Content-Type": "application/json" }),
+      },
+      body: JSON.stringify(data),
     });
   } catch {
     throw new Error("无法连接，检查网络后请重试。");
@@ -30,6 +37,10 @@ export function renderReport(report, detailLink = false) {
     const link = document.createElement("a");
     link.href = `./${report.id}`;
     link.textContent = report.title;
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      document.dispatchEvent(new CustomEvent("open-report", { detail: report.id }));
+    });
     title.append(link);
   } else {
     title.textContent = report.title;
@@ -48,6 +59,16 @@ export function renderReport(report, detailLink = false) {
     const hidden = document.createElement("span");
     hidden.textContent = "已隐藏";
     meta.append(hidden);
+  }
+  if (report.ownId) {
+    for (const action of ["修改", "撤回"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "feedback-edit";
+      button.textContent = action;
+      button.onclick = () => form.dispatchEvent(new CustomEvent("edit-report", { detail: { action, report } }));
+      meta.append(button);
+    }
   }
   card.append(title, meta);
   if (!detailLink) {
@@ -86,7 +107,7 @@ export function reportList(path, admin = false) {
       status.textContent = list.childElementCount ? "" : "还没有反馈。";
       retryReset = false;
     } catch (error) {
-      if (admin && error.status === 401) return location.reload();
+      if (admin && error.status === 401) return document.dispatchEvent(new Event("lock-admin"));
       status.textContent = error.message;
       more.hidden = false;
       more.textContent = "重试";
@@ -112,9 +133,27 @@ if (form) {
   const trigger = document.querySelector("#new-report");
   const cancel = document.querySelector("#cancel-report");
   const status = document.querySelector("#submit-status");
-  trigger.addEventListener("click", () => {
+  let editing;
+  function open(report) {
+    editing = report;
+    form.reset();
+    document.querySelector("#report-title").textContent = report ? "修改反馈" : "新建反馈";
+    form.querySelector('[type="submit"]').textContent = report ? "保存修改" : "发送";
+    form.elements.title.value = report?.title ?? "";
+    form.elements.description.value = report?.description ?? "";
     status.textContent = "";
     dialog.showModal();
+  }
+  trigger.onclick = () => open();
+  form.addEventListener("edit-report", async ({ detail: { action, report } }) => {
+    if (action === "修改") return open(report);
+    if (!confirm("确定撤回这条反馈？撤回后无法恢复。")) return;
+    try {
+      await callApi("reports/" + report.ownId, "DELETE");
+      await reload(true);
+    } catch (error) {
+      document.querySelector("#page-status").textContent = error.message;
+    }
   });
   cancel.addEventListener("click", () => dialog.close());
   form.addEventListener("submit", async (event) => {
@@ -124,7 +163,7 @@ if (form) {
     submit.disabled = true;
     status.textContent = "正在发送…";
     try {
-      await callApi("reports", "POST", Object.fromEntries(new FormData(form)));
+      await callApi(editing ? "reports/" + editing.ownId : "reports", editing ? "PATCH" : "POST", Object.fromEntries(new FormData(form)));
       form.reset();
       dialog.close();
       await reload(true);

@@ -12,13 +12,15 @@
     <script type="module" src="./admin.js"></script>
   </head>
   <body>
-    <main class="feedback-page feedback-login">
+    <dialog id="lock" class="feedback-dialog feedback-login">
       <form id="login-form" class="feedback-form feedback-card" method="post">
         <h1>BUG反馈管理</h1>
+        <label>用户名<input name="username" autocomplete="username" maxlength="64" required /></label>
         <label>管理员密码<input type="password" name="password" autocomplete="current-password" maxlength="256" required /></label>
+        <label>额外密钥<input type="password" name="extra" autocomplete="off" maxlength="256" required /></label>
         <p id="login-status" class="feedback-status" role="status"></p>
         <button class="button button-primary" type="submit">登录</button>
       </form>
-    </main>
+    </dialog>
   </body>
 </html>

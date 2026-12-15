@@ -1,5 +1,5 @@
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-const sessionSeconds = 8 * 60 * 60;
+const sessionSeconds = 5 * 60;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const toBase64 = (bytes) => btoa(String.fromCharCode(...bytes));
@@ -43,23 +43,36 @@ async function digest(value) {
   return toBase64(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value))));
 }
 
-async function isPasswordCorrect(password, verifier) {
-  const [secret, expected] = verifier.split(".").map(fromBase64);
-  const key = await crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
-  return crypto.subtle.verify("HMAC", key, expected, encoder.encode(password));
+function randomToken() {
+  return toBase64(crypto.getRandomValues(new Uint8Array(32))).replaceAll("+", "-").replaceAll("/", "_").slice(0, 43);
+}
+
+function ownerToken(request) {
+  return request.headers.get("Cookie")?.match(/(?:^|;\s*)__Host-bccl_owner=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
+}
+
+async function authenticate({ username, password, extra }, env) {
+  if (![username, password, extra].every(value => typeof value === "string" && value.length && value.length <= 256)) return false;
+  const valid = ["Chris", "Boat"].includes(username);
+  const { salt, verifier } = JSON.parse(env.BUGS_ACCOUNTS)[valid ? username : "Chris"];
+  const material = JSON.stringify([username, await digest(password), await digest(extra)]);
+  const key = await crypto.subtle.importKey("raw", encoder.encode(material), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: fromBase64(salt), iterations: 100000 }, key, 256);
+  const mac = await crypto.subtle.importKey("raw", bits, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  return await crypto.subtle.verify("HMAC", mac, fromBase64(verifier), encoder.encode("BCCL admin")) && valid;
 }
 
 function dataKey(env) {
   return crypto.subtle.importKey("raw", fromBase64(env.BUGS_DATA_KEY), "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
-async function decodeReport(key, row, admin) {
+async function decodeReport(key, row, admin, owner) {
   const { id, nonce, ciphertext, created_at, status, visible } = row;
   const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(nonce), additionalData: encoder.encode(id) }, key, fromBase64(ciphertext));
   const { title, description } = JSON.parse(decoder.decode(plaintext));
   return {
-    ...(admin ? { id, visible: Boolean(visible) } : {}),
-    title, description, createdAt: created_at, status,
+    ...(admin ? { id, visible: Boolean(visible) } : owner && row.owner_hash === owner ? { ownId: id } : {}),
+    title, description, createdAt: created_at, status: row.intentional ? "intentional" : status,
   };
 }
 
@@ -83,51 +96,60 @@ async function limit(request, env, name, attempts, seconds) {
 }
 
 async function session(request, env) {
-  const token = request.headers.get("Cookie")?.match(/(?:^|;\s*)bccl_feedback=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
+  const token = request.headers.get("Authorization")?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
   if (!token) return null;
-  const hash = await digest(token);
+  const hash = await digest("admin-v2:" + token);
   const row = await env.DB.prepare("SELECT token_hash FROM sessions WHERE token_hash = ? AND expires_at > ?").bind(hash, now()).first();
   return row?.token_hash ?? null;
 }
 
-function sessionCookie(token, maxAge) {
-  return `bccl_feedback=${token}; Max-Age=${maxAge}; Path=/bugs/; Secure; HttpOnly; SameSite=Strict`;
-}
-
 async function login(request, env) {
-  await limit(request, env, "login", 6, 900);
-  const { password } = await body(request);
-  if (typeof password !== "string" || password.length > 256 || !await isPasswordCorrect(password, env.BUGS_ADMIN_VERIFIER)) {
-    fail("密码错误。", 401);
-  }
-  const token = toBase64(crypto.getRandomValues(new Uint8Array(32))).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  await limit(request, env, "login", 10, 600);
+  if (!await authenticate(await body(request), env)) fail("用户名、密码或额外密钥错误。", 401);
+  const token = randomToken();
   const time = now();
-  const old = await session(request, env);
   await env.DB.batch([
-    env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ? OR token_hash = ?").bind(time, old),
-    env.DB.prepare("INSERT INTO sessions (token_hash, expires_at) VALUES (?, ?)").bind(await digest(token), time + sessionSeconds),
+    env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(time),
+    env.DB.prepare("INSERT INTO sessions (token_hash, expires_at) VALUES (?, ?)").bind(await digest("admin-v2:" + token), time + sessionSeconds),
   ]);
-  return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(token, sessionSeconds) });
+  return json({ token, seconds: sessionSeconds });
 }
 
-async function submit(request, env) {
-  await limit(request, env, "submit", 5, 600);
+async function submit(request, env, existingId) {
+  const token = ownerToken(request);
+  if (existingId && !token) fail("无法操作这条反馈。", 403);
+  const owner = token ?? randomToken();
+  const hash = await digest(owner);
+  if (request.method === "DELETE") {
+    const result = await env.DB.prepare("DELETE FROM reports WHERE id = ? AND owner_hash = ? AND visible = 1").bind(existingId, hash).run();
+    if (!result.meta.changes) fail("无法操作这条反馈。", 403);
+    return json({ ok: true });
+  }
+  await limit(request, env, existingId ? "edit" : "submit", existingId ? 20 : 5, 600);
   const input = await body(request);
   const title = typeof input.title === "string" ? input.title.trim() : "";
   const description = typeof input.description === "string" ? input.description.trim() : "";
   if (!title || title.length > 100 || !description || description.length > 4000) {
     fail("请输入标题（1–100 字）和正文（1–4000 字）。", 400);
   }
-  const id = crypto.randomUUID();
+  const id = existingId ?? crypto.randomUUID();
   const nonce = crypto.getRandomValues(new Uint8Array(12));
   const plaintext = encoder.encode(JSON.stringify({ title, description }));
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, additionalData: encoder.encode(id) }, await dataKey(env), plaintext);
-  await env.DB.prepare("INSERT INTO reports (id, nonce, ciphertext, created_at) VALUES (?, ?, ?, ?)")
-    .bind(id, toBase64(nonce), toBase64(new Uint8Array(ciphertext)), now()).run();
-  return json({ ok: true }, 201);
+  const encrypted = toBase64(new Uint8Array(ciphertext));
+  if (existingId) {
+    const result = await env.DB.prepare("UPDATE reports SET nonce = ?, ciphertext = ? WHERE id = ? AND owner_hash = ? AND visible = 1")
+      .bind(toBase64(nonce), encrypted, id, hash).run();
+    if (!result.meta.changes) fail("无法操作这条反馈。", 403);
+    return json({ ok: true });
+  }
+  await env.DB.prepare("INSERT INTO reports (id, nonce, ciphertext, created_at, owner_hash) VALUES (?, ?, ?, ?, ?)")
+    .bind(id, toBase64(nonce), encrypted, now(), hash).run();
+  return json({ ok: true }, 201, { "Set-Cookie": "__Host-bccl_owner=" + owner + "; Max-Age=31536000; Path=/; Secure; HttpOnly; SameSite=Strict" });
 }
 
-async function list(url, env, admin) {
+async function list(url, env, admin, token) {
+  const owner = token ? await digest(token) : null;
   const before = Number(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
   if (!Number.isSafeInteger(before) || before < 1) fail("无效的分页参数。", 400);
   const filter = admin ? "position < ?" : "visible = 1 AND position < ?";
@@ -135,18 +157,26 @@ async function list(url, env, admin) {
   if (!results.length) return json({ reports: [], next: null });
   const page = results.slice(0, 20);
   const key = await dataKey(env);
-  return json({ reports: await Promise.all(page.map((row) => decodeReport(key, row, admin))), next: results.length > 20 ? page.at(-1).position : null });
+  return json({ reports: await Promise.all(page.map((row) => decodeReport(key, row, admin, owner))), next: results.length > 20 ? page.at(-1).position : null });
 }
 
 async function manage(request, env, id) {
   const row = await env.DB.prepare("SELECT * FROM reports WHERE id = ?").bind(id).first();
   if (!row) fail("没有这条反馈。", 404);
   if (request.method === "GET") return json(await decodeReport(await dataKey(env), row, true));
+  if (request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM reports WHERE id = ?").bind(id).run();
+    return json({ ok: true });
+  }
   const { status, visible } = await body(request);
-  if (!["pending", "working", "resolved"].includes(status) || typeof visible !== "boolean") {
+  if (!["pending", "working", "resolved", "intentional"].includes(status) || typeof visible !== "boolean") {
     fail("无效的处理状态。", 400);
   }
-  await env.DB.prepare("UPDATE reports SET status = ?, visible = ? WHERE id = ?").bind(status, Number(visible), id).run();
+  const intentional = status === "intentional";
+  const closed = intentional || status === "resolved";
+  const result = await env.DB.prepare("UPDATE reports SET status = ?, intentional = ?, visible = ? WHERE id = ?")
+    .bind(closed ? "resolved" : status, Number(intentional), Number(!closed && visible), id).run();
+  if (!result.meta.changes) fail("没有这条反馈。", 404);
   return json({ ok: true });
 }
 
@@ -155,22 +185,24 @@ async function api(request, env, url) {
   const { method } = request;
   if (method !== "GET" && request.headers.get("Origin") !== url.origin) fail("请从官网提交。", 403);
   if (pathname === "/bugs/api/reports") {
-    if (method === "GET") return list(url, env, false);
+    if (method === "GET") return list(url, env, false, ownerToken(request));
     if (method === "POST") return submit(request, env);
     fail("不支持的请求。", 405);
   }
   if (pathname === "/bugs/api/session" && method === "POST") return login(request, env);
 
+  const ownId = pathname.startsWith("/bugs/api/reports/") && pathname.slice("/bugs/api/reports/".length);
+  if (idPattern.test(ownId) && ["PATCH", "DELETE"].includes(method)) return submit(request, env, ownId);
   const auth = await session(request, env);
   if (!auth) fail("请先登录管理区。", 401);
   if (pathname === "/bugs/api/session" && method === "DELETE") {
     await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(auth).run();
-    return json({ ok: true }, 200, { "Set-Cookie": sessionCookie("", 0) });
+    return json({ ok: true });
   }
   const adminPath = "/bugs/api/admin/reports";
   if (pathname === adminPath && method === "GET") return list(url, env, true);
   const id = pathname.startsWith(`${adminPath}/`) && pathname.slice(adminPath.length + 1);
-  if (idPattern.test(id) && ["GET", "PATCH"].includes(method)) return manage(request, env, id);
+  if (idPattern.test(id) && ["GET", "PATCH", "DELETE"].includes(method)) return manage(request, env, id);
   fail("页面不存在。", 404);
 }
 
@@ -188,8 +220,7 @@ export default {
       const admin = /^\/bugs\/admin(?:\/([^/]+))?$/.exec(pathname.replace(/\/$/, ""));
       if (admin && (admin[1] === undefined || idPattern.test(admin[1]))) {
         if (admin[1] && pathname.endsWith("/")) return Response.redirect(new URL(pathname.slice(0, -1), url), 308);
-        const authorized = await session(request, env);
-        const page = authorized ? "manage.html" : "index.html";
+        const page = "index.html";
         const asset = await env.ASSETS.fetch(new URL(`/bugs/admin/${page}`, url));
         const headers = new Headers(asset.headers);
         headers.set("Cache-Control", "no-store");
