@@ -115,10 +115,25 @@ async function login(request, env) {
   return json({ token, seconds: sessionSeconds });
 }
 
+const keyboardRows = [
+  "qwertyuiop", "asdfghjkl", "zxcvbnm", "azertyuiop", "qsdfghjklm", "qwertzuiop",
+  "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю", "ασδφγηξκλ", "ζχψωβνμ",
+  "ضصثقفغعهخحجد", "شسيبلاتنمكط", "קראטוןםפ", "שדגכעיחלךף",
+  "たていすかんなにらせ", "ちとしはきくまのりれけむ", "つさそひこみもねるめろ",
+  "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", "ㅋㅌㅊㅍㅠㅜㅡ",
+].map(row => row.normalize("NFKC"));
+
 function obviousNoise(value) {
   const text = value.normalize("NFKC").toLowerCase().replace(/[\s\p{Cf}]/gu, "");
   if (!/[\p{L}\p{N}]/u.test(text)) return true;
-  if (/^(\p{L}{1,3})\1{3,}$/u.test(text)) return true;
+  if (/^[ㄱ-ㅎᄀ-ᄒ]{4,}$/u.test(text)) return true;
+  if (/^([\p{L}\p{M}]{1,6})\1{3,}$/u.test(text)) return true;
+  if (/^[\p{Script=Cyrillic}]{9,}$/u.test(text) && !/[аеиоуыэюяёіїєў]/u.test(text)) return true;
+  // Frequent alphabet switches inside one word are unlikely in normal multilingual reports.
+  if (/^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]{8,}$/u.test(text)) {
+    const runs = text.match(/\p{Script=Latin}+|\p{Script=Greek}+|\p{Script=Cyrillic}+/gu);
+    if (runs.length >= 6) return true;
+  }
   if (/^(?:asdf|qwer|zxcv|qwerty|asdfgh|zxcvbn){2,}$/.test(text)) return true;
   // Check individual words so spaces in genuine English descriptions stay meaningful.
   const letters = value.normalize("NFKC").trim().toLowerCase();
@@ -126,13 +141,17 @@ function obviousNoise(value) {
     const vowels = letters.match(/[aeiouy]/g)?.length ?? 0;
     if (vowels * 6 < letters.length || /[bcdfghjklmnpqrstvwxz]{8}/.test(letters)) return true;
   }
-  const rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
-  return text.length >= 4 && rows.some(row => row.includes(text) || row.includes([...text].reverse().join("")));
+  if (text.length < 4 || text.length > 12) return false;
+  const reversed = [...text].reverse().join("");
+  return keyboardRows.some(row => row.includes(text) || row.includes(reversed));
 }
 
 function lacksReportContext(title, description) {
   const text = [title, description].join("\n").normalize("NFKC").replace(/[\p{Cf}\t ]/gu, "");
   if (!/\p{Script=Han}/u.test(text)) return false;
+  // Japanese and Korean can also contain Han characters.
+  if (/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text)) return false;
+  if (/啟動|起動|異常|錯誤|無法|失敗|崩潰|遊戲|連線|登入|帳號|載入|下載|安裝|畫面|設定|按鈕|視窗|檔案|顯示|沒反應|無回應/.test(text)) return false;
 
   // Either field can explain the symptom, the affected feature or a reproduction step.
   const symptom = /闪退|崩|卡|报错|错误|异常|失败|无响应|反应|黑屏|白屏|蓝屏|花屏|乱码|缺失|丢失|错位|重叠|延迟|超时|断开|掉线|死机|重复|消失|损坏|模糊|提示|占用|无法|不能|不了|不[到动行对见出可]|不显示|不正常|没[有用变]|没显示|没声音|进不去|打不开|太[慢大小高低]|很慢|一直|自动退出/;
