@@ -130,6 +130,18 @@ function obviousNoise(value) {
   return text.length >= 4 && rows.some(row => row.includes(text) || row.includes([...text].reverse().join("")));
 }
 
+function lacksReportContext(title, description) {
+  const text = [title, description].join("\n").normalize("NFKC").replace(/[\p{Cf}\t ]/gu, "");
+  if (!/\p{Script=Han}/u.test(text)) return false;
+
+  // Either field can explain the symptom, the affected feature or a reproduction step.
+  const symptom = /闪退|崩|卡|报错|错误|异常|失败|无响应|反应|黑屏|白屏|蓝屏|花屏|乱码|缺失|丢失|错位|重叠|延迟|超时|断开|掉线|死机|重复|消失|损坏|模糊|提示|占用|无法|不能|不了|不[到动行对见出可]|不显示|不正常|没[有用变]|没显示|没声音|进不去|打不开|太[慢大小高低]|很慢|一直|自动退出/;
+  const feature = /启动|游戏|联机|房间|服务器|登录|登陆|账号|账户|密码|验证|更新|版本|安装|下载|模组|整合包|光影|材质|资源包|存档|皮肤|披风|头像|窗口|界面|页面|按钮|设置|主题|字体|语言|缩放|全屏|分辨率|快捷键|录制|录屏|截图|远控|远程|内存|帧率|显卡|网络|文件|路径|目录|日志|反馈|官网/;
+  const action = /点击|点[了开完击]|按[下了键]|打开|关闭|进入|退出|重启|加载|切换|选择|修改|保存|删除|添加|导入|导出|拖动|滚动|输入|运行|连接|获取|同步|刷新|每次|之后|的时候|就会|还是原来|一.+就|只要.+就|[完后]就|总是|突然|变成|不[了起上下去来]|[进出开关打连用看找]不/;
+  const technical = /minecraft|java|fabric|forge|modrinth|webview|exception|error|crash|failed|0x[\da-f]{4,}|退出码|错误码|(?:^|[^a-z])(?:http|dns|mod|fps|cpu|gpu|jvm|jdk)(?![a-z])/i;
+  return ![symptom, feature, action, technical].some(pattern => pattern.test(text));
+}
+
 async function submit(request, env, existingId) {
   const token = ownerToken(request);
   if (existingId && !token) fail("无法操作这条反馈。", 403);
@@ -149,7 +161,8 @@ async function submit(request, env, existingId) {
   }
   if (!version) fail("请填写 BCCL 版本。", 400);
   const filler = /^(?:(\d)\1{3,}|1234567890?|123456|12345|1234)$/;
-  if ([title, version, description].some(obviousNoise) || filler.test(title) || filler.test(description)) {
+  if ([title, version, description].some(obviousNoise) || filler.test(title) || filler.test(description)
+      || lacksReportContext(title, description)) {
     fail("不符合Bug反馈标准，请你修改正文（版本或标题）后再尝试提交。", 400);
   }
   await limit(request, env, existingId ? "edit" : "submit", existingId ? 20 : 5, 600);

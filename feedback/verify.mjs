@@ -14,7 +14,7 @@ async function request(path, { method = "GET", data, auth = false, cookie, sourc
   return response;
 }
 
-const report = { version: "自己编译的测试版", title: `测试 ${randomUUID()}`, description: "测试正文\n<script>文字应保留</script>" };
+const report = { version: "自己编译的测试版", title: `测试 ${randomUUID()}`, description: "启动器测试正文\n<script>文字应保留</script>" };
 assert.doesNotMatch(await (await request("/")).text(), /\/admin/);
 assert.match(await (await request("/admin")).text(), /login-form/);
 await request("/admin/manage.html", { code: 404 });
@@ -26,6 +26,9 @@ for (const version of [undefined, "  "]) {
 }
 for (const noise of [
   { title: "hzxzcuijzcxnhnjzhjn", version: "a", description: "jnz" },
+  { title: "请姐姐您看嗄胡呼叫你市场价囧妈", version: "a", description: "jnz" },
+  { title: "苹果香蕉火车", description: "天台书包土豆冰箱" },
+  { title: "发哈搜嘎", description: "看撒大噶发顺丰" },
   { title: "asdfgh" },
   { description: "啊啊啊啊" },
   { version: "？？？？" },
@@ -53,6 +56,14 @@ for (const method of ["PATCH", "DELETE"]) {
   await request(ownPath, { method, data: report, code: 403 });
 }
 await request(ownPath, { method: "PATCH", data: { ...report, version: "" }, cookie, code: 400 });
+for (const [title, description] of [
+  ["闪退", "进不去"],
+  ["点了没反应", "按两下才会打开"],
+  ["联机问题", "进房间报错 0x80070005"],
+  ["皮肤", "换完还是原来的"],
+]) {
+  await request(ownPath, { method: "PATCH", data: { title, description, version: "a" }, cookie });
+}
 report.title = "Minecraft crashes on launch";
 report.version = "a";
 report.description = "启动报错 0xc0000005";
