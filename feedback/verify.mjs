@@ -24,7 +24,12 @@ await request("/api/reports", { method: "POST", data: { ...report, title: " " },
 for (const version of [undefined, "  "]) {
   await request("/api/reports", { method: "POST", data: { ...report, version }, code: 400 });
 }
-for (const noise of [{ title: "asdfgh" }, { description: "啊啊啊啊" }, { version: "？？？？" }]) {
+for (const noise of [
+  { title: "hzxzcuijzcxnhnjzhjn", version: "a", description: "jnz" },
+  { title: "asdfgh" },
+  { description: "啊啊啊啊" },
+  { version: "？？？？" },
+]) {
   const response = await request("/api/reports", { method: "POST", data: { ...report, ...noise }, code: 400 });
   assert.equal((await response.json()).error, "不符合Bug反馈标准，请你修改正文（版本或标题）后再尝试提交。");
 }
@@ -48,7 +53,8 @@ for (const method of ["PATCH", "DELETE"]) {
   await request(ownPath, { method, data: report, code: 403 });
 }
 await request(ownPath, { method: "PATCH", data: { ...report, version: "" }, cookie, code: 400 });
-report.version = "1.0.0 Alpha";
+report.title = "Minecraft crashes on launch";
+report.version = "a";
 report.description = "启动报错 0xc0000005";
 await request(ownPath, { method: "PATCH", data: report, cookie });
 const boat = { username: "Boat", password: "test-boat", extra: "test-boat-extra" };

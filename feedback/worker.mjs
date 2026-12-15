@@ -120,7 +120,12 @@ function obviousNoise(value) {
   if (!/[\p{L}\p{N}]/u.test(text)) return true;
   if (/^(\p{L}{1,3})\1{3,}$/u.test(text)) return true;
   if (/^(?:asdf|qwer|zxcv|qwerty|asdfgh|zxcvbn){2,}$/.test(text)) return true;
-  if (/^[bcdfghjklmnpqrstvwxyz]{9,}$/.test(text)) return true;
+  // Check individual words so spaces in genuine English descriptions stay meaningful.
+  const letters = value.normalize("NFKC").trim().toLowerCase();
+  if (/^[a-z]{9,}$/.test(letters)) {
+    const vowels = letters.match(/[aeiouy]/g)?.length ?? 0;
+    if (vowels * 6 < letters.length || /[bcdfghjklmnpqrstvwxz]{8}/.test(letters)) return true;
+  }
   const rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
   return text.length >= 4 && rows.some(row => row.includes(text) || row.includes([...text].reverse().join("")));
 }
