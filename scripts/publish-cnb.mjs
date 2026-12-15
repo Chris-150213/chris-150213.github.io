@@ -74,16 +74,18 @@ export async function publishCnbRelease({ token, link, version, release, dest, b
   assert(upload?.protocol === "https:", "CNB did not return an HTTPS upload URL");
   assert(verify?.origin === apiOrigin && verify.pathname.startsWith(`${assetPath}/asset-upload-confirmation/`), "CNB returned an unexpected upload confirmation URL");
 
+  console.log(`Uploading ${downloadName} to CNB (${bytes} bytes)`);
   const uploaded = await fetch(upload, {
     method: "PUT",
     headers: { "Content-Type": "application/octet-stream" },
     body: await openAsBlob(dest),
     redirect: "error",
-    signal: AbortSignal.timeout(180_000),
+    signal: AbortSignal.timeout(downloadName === "builtin-v3.pack.gz" ? 420_000 : 180_000),
   });
   assert(uploaded.ok, `CNB file upload returned HTTP ${uploaded.status}`);
   if (!verify.searchParams.has("ttl")) verify.searchParams.set("ttl", "0");
   const confirmed = await api(verify, "POST");
   assert(confirmed.ok, `CNB upload confirmation returned HTTP ${confirmed.status}`);
+  console.log(`Checking anonymous download of ${downloadName} from CNB`);
   assert(await publicDownloadMatches(link.url, bytes, digest), "CNB did not make the release attachment public");
 }
