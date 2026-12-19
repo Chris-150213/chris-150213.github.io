@@ -218,6 +218,7 @@
     button.addEventListener("click", () => {
       const source = button.querySelector("img");
       const image = viewer.querySelector("img");
+      image.parentElement.className = button.className;
       image.src = source.currentSrc || source.src;
       image.alt = source.alt;
       viewer.showModal();
