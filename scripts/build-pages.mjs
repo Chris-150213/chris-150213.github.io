@@ -298,6 +298,13 @@ for (const page of pages) {
     rendered = rendered.replace(/<a id="latest-download"[^>]*>[^<]*<\/a>/,
       '<span id="latest-download">最新版暂无 Windows x64 EXE</span>');
   }
+  if (page === "index.html") {
+    for (const asset of ["styles.css", "app.js"]) {
+      const bytes = await readFile(join(root, asset));
+      const version = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
+      rendered = rendered.replace(`"./${asset}"`, `"./${asset}?v=${version}"`);
+    }
+  }
   await writeFile(join(dist, page), rendered);
 }
 for (const name of [".nojekyll", "CNAME", "assets", "styles.css", "app.js", "themes.js", "compare.js", "comparison-data.js", "Tools"]) {
