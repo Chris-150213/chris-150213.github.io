@@ -593,6 +593,42 @@ h1 > span {
   border-radius: 15px;
   background: var(--surface);
 }
+.reading-previews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+.reading-previews article {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+}
+.reading-previews h3 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.reading-previews p {
+  margin: 8px 0 18px;
+  color: var(--muted);
+  line-height: 1.75;
+}
+.reading-previews a {
+  margin-top: auto;
+  cursor: zoom-in;
+}
+.reading-previews img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #18202b;
+  border-radius: 9px;
+}
 .showcase-copy {
   padding: 35px;
   display: flex;
