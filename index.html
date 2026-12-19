@@ -628,18 +628,18 @@
           <article>
             <h3>浏览 Minecraft 新闻</h3>
             <p>在启动器里翻看官方新闻，点开感兴趣的文章阅读全文。想看新消息，点一下「刷新」就行。</p>
-            <a href="./assets/news.png">
+            <button class="shot-news" type="button" aria-haspopup="dialog">
               <img src="./assets/news.png" width="1856" height="1060" loading="lazy"
                 alt="放大查看 BCCL 新闻页的头条、摘要和文章列表" />
-            </a>
+            </button>
           </article>
           <article>
             <h3>搜索 Minecraft Wiki</h3>
             <p>想知道苦力怕怕什么？切到 Wiki，输入名称就能查阅词条。跟着链接往下读，也能随时返回上一篇。</p>
-            <a href="./assets/wiki.png">
+            <button class="shot-wiki" type="button" aria-haspopup="dialog">
               <img src="./assets/wiki.png" width="1844" height="1018" loading="lazy"
                 alt="放大查看 BCCL 内的 Wiki 搜索框和苦力怕词条" />
-            </a>
+            </button>
           </article>
         </div>
       </section>
@@ -1040,6 +1040,11 @@
         </p>
       </div>
     </footer>
+    <dialog class="shot-viewer" aria-label="启动器截图">
+      <form method="dialog"><button aria-label="关闭预览" autofocus>×</button></form>
+      <img alt="" />
+    </dialog>
+
     <dialog
       class="theme-dialog"
       id="theme-dialog"

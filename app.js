@@ -213,6 +213,20 @@
         notify("请在展开的文件信息中手动复制 SHA-256。");
       }
     });
+  const viewer = document.querySelector(".shot-viewer");
+  document.querySelectorAll(".reading-previews button").forEach((button) => {
+    button.addEventListener("click", () => {
+      const source = button.querySelector("img");
+      const image = viewer.querySelector("img");
+      image.src = source.currentSrc || source.src;
+      image.alt = source.alt;
+      viewer.showModal();
+    });
+  });
+  viewer.addEventListener("click", (event) => {
+    if (event.target === viewer) viewer.close();
+  });
+
   document.querySelector("#year").textContent = String(
     new Date().getFullYear(),
   );
