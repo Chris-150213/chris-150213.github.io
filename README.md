@@ -1,5 +1,6 @@
 # BCCL 官网
 
+这是BCCL的中文官网，内容所提“BCCL”或“Boat Chris Craft Launcher”，皆为同作者（Chris-150213(Chris)和123ugbu1312u(BoatMinecraft)）制作的Minecraft Java Edition 启动器，仓库地址：https://github.com/123ugbu1312u/Boat-Chris-Craft-Launcher
 Boat Chris Craft Launcher 的中文官网，发布至 GitHub Pages。网站为原生 HTML、CSS、JavaScript，无第三方前端依赖，无需构建。保留仓库现有 `CNAME` 配置。
 
 ## 本地预览
