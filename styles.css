@@ -246,6 +246,7 @@ select:focus-visible {
 
 /* Scroll Progress Bar */
 .scroll-progress {
+  --progress-glow: 1;
   position: fixed;
   top: 0;
   left: 0;
@@ -255,12 +256,16 @@ select:focus-visible {
   transform-origin: 0 50%;
   transform: scaleX(0);
   background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-warm));
-  box-shadow: 0 0 12px var(--glow);
+  box-shadow: 0 0 calc(10px * var(--progress-glow)) var(--glow);
+  transition: box-shadow 0.2s ease;
   pointer-events: none;
 }
 
 /* Ambient Liquid Aurora Background */
 .ambient-aurora {
+  --aurora-shift-1: 0px;
+  --aurora-shift-2: 0px;
+  --aurora-shift-3: 0px;
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -286,6 +291,7 @@ select:focus-visible {
   top: -140px;
   left: -120px;
   background: radial-gradient(circle, var(--accent), transparent 70%);
+  translate: 0 var(--aurora-shift-1);
   animation: auroraDrift1 18s ease-in-out infinite alternate;
 }
 
@@ -295,6 +301,7 @@ select:focus-visible {
   top: 18%;
   right: -180px;
   background: radial-gradient(circle, var(--accent-2), transparent 70%);
+  translate: 0 var(--aurora-shift-2);
   animation: auroraDrift2 22s ease-in-out infinite alternate;
 }
 
@@ -305,6 +312,7 @@ select:focus-visible {
   left: 28%;
   background: radial-gradient(circle, var(--accent-warm), transparent 72%);
   opacity: 0.22;
+  translate: 0 var(--aurora-shift-3);
   animation: auroraDrift3 26s ease-in-out infinite alternate;
 }
 
@@ -2872,22 +2880,35 @@ body:has(.shot-viewer[open]) {
 }
 
 .steps {
+  --steps-progress: 0;
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
 }
 
-.steps::before {
+.steps::before,
+.steps::after {
   content: "";
   position: absolute;
   top: 52px;
   left: 14%;
   right: 14%;
   height: 2px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-warm));
-  opacity: 0.35;
   pointer-events: none;
+}
+
+.steps::before {
+  background: var(--line);
+  opacity: 0.4;
+}
+
+.steps::after {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-warm));
+  box-shadow: 0 0 14px var(--glow);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--steps-progress));
+  transition: transform 0.14s linear;
 }
 
 .step {
@@ -3627,23 +3648,164 @@ body:has(.shot-viewer[open]) {
 }
 
 /* =========================================================
-   3D Scroll Reveal & Motion Controls
+   3D Scroll Reveal, Scroll-Linked Parallax & Motion Controls
    ========================================================= */
+.hero-content,
+.hero-visual {
+  will-change: transform, opacity;
+}
+
+.hero-content {
+  transform: translate3d(0, var(--hero-text-y, 0px), 0) scale(var(--hero-text-scale, 1));
+  opacity: var(--hero-text-opacity, 1);
+}
+
+.hero-visual {
+  transform: translate3d(0, var(--hero-visual-y, 0px), 0) scale(var(--hero-visual-scale, 1));
+  opacity: var(--hero-visual-opacity, 1);
+}
+
+.scroll-cue {
+  opacity: var(--hero-cue-opacity, 1);
+  transition: color 0.2s ease, opacity 0.25s ease;
+}
+
+/* Sentient dock subtle scroll-up anticipation */
+.edge-dock.is-scroll-up:not(.is-open) .dock-handle {
+  height: 21px;
+  border-color: hsl(var(--hue) 74% 66% / 0.62);
+  transform: translate3d(calc(-50% + var(--dock-nudge-x)), calc(var(--dock-nudge-y) + 3px), 0);
+}
+
+/* Scroll-linked subtle parallax inside showcase & download panels */
+.feature-showcase .launcher-preview,
+.download-card .app-icon-pedestal {
+  translate: 0 var(--scroll-parallax, 0px);
+}
+
+/* Base 3D depth reveal */
 .js .reveal {
   opacity: 0;
-  transform: perspective(1000px) translateY(34px) rotateX(6deg) scale(0.98);
-  filter: blur(4px);
+  transform: perspective(1100px) translate3d(0, 42px, -24px) rotateX(8deg) scale(0.965);
+  filter: blur(5px);
   transition:
-    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.86s cubic-bezier(0.22, 1.08, 0.36, 1),
     filter 0.72s ease;
   transition-delay: var(--reveal-delay, 0ms);
 }
 
 .js .reveal.is-visible {
   opacity: 1;
-  transform: perspective(1000px) translateY(0) rotateX(0deg) scale(1);
+  transform: perspective(1100px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
   filter: blur(0);
+}
+
+/* Directional split 3D wing reveal for News & Wiki dual cards */
+.js .reading-previews article.reveal:first-child {
+  transform: perspective(1100px) translate3d(-34px, 36px, -20px) rotateY(8deg) rotateX(5deg) scale(0.96);
+}
+
+.js .reading-previews article.reveal:last-child {
+  transform: perspective(1100px) translate3d(34px, 36px, -20px) rotateY(-8deg) rotateX(5deg) scale(0.96);
+}
+
+.js .reading-previews article.reveal.is-visible {
+  transform: perspective(1100px) translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) scale(1);
+}
+
+/* Staggered Section Heading Choreography */
+.js .section-heading .eyebrow,
+.js .section-heading h2,
+.js .section-heading .section-description {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.76s cubic-bezier(0.22, 1.1, 0.36, 1);
+}
+
+.js .section-heading h2 { transition-delay: 80ms; }
+.js .section-heading .section-description { transition-delay: 160ms; }
+
+.js .section-heading.is-visible .eyebrow,
+.js .section-heading.is-visible h2,
+.js .section-heading.is-visible .section-description {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Cascade Wave Reveal for FAQ Accordion Items */
+.js .faq-list details {
+  opacity: 0;
+  transform: perspective(900px) translate3d(0, 28px, 0) rotateX(7deg) scale(0.975);
+  transition:
+    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.72s cubic-bezier(0.22, 1.12, 0.36, 1),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+  transition-delay: var(--item-delay, 0ms);
+}
+
+.js .faq-list details.is-visible {
+  opacity: 1;
+  transform: perspective(900px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+}
+
+/* Step Index Pop-in when Step Card Enters Viewport */
+.js .step .step-index {
+  transform: translateZ(26px) scale(0.68) rotate(-10deg);
+  transition: transform 0.65s cubic-bezier(0.22, 1.45, 0.36, 1) 140ms;
+}
+
+.js .step.is-visible .step-index {
+  transform: translateZ(26px) scale(1) rotate(0deg);
+}
+
+/* Specular Sheen Sweep when CTA / Extra Panels Enter Viewport */
+.home-cta-strip,
+.extra-card {
+  overflow: hidden;
+}
+
+.home-cta-strip::after,
+.extra-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    hsl(var(--hue) 90% 82% / 0.16) 48%,
+    hsl(var(--hue-warm) 90% 76% / 0.12) 56%,
+    transparent 78%
+  );
+  transform: translateX(-130%) skewX(-16deg);
+  pointer-events: none;
+}
+
+.home-cta-strip.is-visible::after,
+.extra-card.is-visible::after {
+  animation: panelScrollSheen 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+}
+
+@keyframes panelScrollSheen {
+  from { transform: translateX(-130%) skewX(-16deg); }
+  to { transform: translateX(130%) skewX(-16deg); }
+}
+
+/* Subtle Scroll Momentum Tilt on Glass Panels (only when not hovering) */
+.feature-showcase,
+.home-cta-strip,
+.extra-card {
+  --scroll-momentum-rx: 0deg;
+  transform: perspective(1200px) rotateX(var(--scroll-momentum-rx));
+}
+
+.js .feature-showcase.is-visible,
+.js .home-cta-strip.is-visible,
+.js .extra-card.is-visible {
+  transform: perspective(1200px) translate3d(0, 0, 0) rotateX(var(--scroll-momentum-rx)) scale(1);
 }
 
 .motion-off,
@@ -3655,10 +3817,20 @@ body:has(.shot-viewer[open]) {
   scroll-behavior: auto !important;
 }
 
-.js.motion-off .reveal {
+.js.motion-off .reveal,
+.js.motion-off .faq-list details,
+.js.motion-off .section-heading .eyebrow,
+.js.motion-off .section-heading h2,
+.js.motion-off .section-heading .section-description {
   opacity: 1;
   transform: none;
   filter: none;
+}
+
+.motion-off .hero-content,
+.motion-off .hero-visual {
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 .page-hidden .aurora-orb,

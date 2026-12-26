@@ -238,25 +238,29 @@
 
   const header = document.querySelector("#site-header");
   const progressBar = document.querySelector("#scroll-progress");
-  const updateScrollUI = () => {
-    const scrollY = window.scrollY || 0;
-    if (header) header.classList.toggle("is-scrolled", scrollY > 18);
-    if (progressBar) {
-      const scrollable =
-        document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = scrollable > 0 ? Math.min(1, Math.max(0, scrollY / scrollable)) : 0;
-      progressBar.style.transform = `scaleX(${ratio})`;
-    }
-  };
-  window.addEventListener("scroll", updateScrollUI, { passive: true });
-  updateScrollUI();
+  const auroraEl = document.querySelector(".ambient-aurora");
+  const heroSectionEl = document.querySelector(".hero");
+  const heroContentEl = document.querySelector(".hero-content");
+  const heroVisualEl = document.querySelector(".hero-visual");
+  const stepsEl = document.querySelector(".steps");
+  const parallaxTargets = [
+    ...document.querySelectorAll(".feature-showcase .launcher-preview, .download-card .app-icon-pedestal"),
+  ];
+  const momentumPanels = [
+    ...document.querySelectorAll(".feature-showcase, .home-cta-strip, .extra-card"),
+  ];
 
-  [".advantages-grid", ".steps", ".reading-previews"].forEach((selector) => {
+  // Assign gentle stagger delays to sibling reveal cards & FAQ items
+  [".advantages-grid", ".steps", ".reading-previews", ".downloads-extras"].forEach((selector) => {
     const container = document.querySelector(selector);
     if (!container) return;
     container.querySelectorAll(".reveal").forEach((el, idx) => {
-      el.style.setProperty("--reveal-delay", `${Math.min(idx * 70, 350)}ms`);
+      el.style.setProperty("--reveal-delay", `${Math.min(idx * 90, 360)}ms`);
     });
+  });
+
+  document.querySelectorAll(".faq-list details").forEach((el, idx) => {
+    el.style.setProperty("--item-delay", `${Math.min(idx * 65, 420)}ms`);
   });
 
   if ("IntersectionObserver" in window) {
@@ -269,22 +273,143 @@
           }
         });
       },
-      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" },
+      { threshold: 0.08, rootMargin: "0px 0px -36px 0px" },
     );
     document
-      .querySelectorAll(".reveal")
+      .querySelectorAll(".reveal, .faq-list details")
       .forEach((item) => revealObserver.observe(item));
     root.classList.add("js");
 
-    const heroEl = document.querySelector(".hero");
-    if (heroEl) {
+    if (heroSectionEl) {
       new IntersectionObserver(([entry]) => {
         heroVisible = entry.isIntersecting;
         root.classList.toggle("hero-outside", !heroVisible);
         if (heroEngine) heroEngine.syncRunState();
-      }).observe(heroEl);
+      }).observe(heroSectionEl);
     }
   }
+
+  /* =========================================================
+     Scroll-Driven Spatial Choreography & Momentum Engine
+     ========================================================= */
+  let scrollChoreoRaf = 0;
+  let lastScrollRawY = window.scrollY || 0;
+  let smoothScrollY = lastScrollRawY;
+  let scrollVelocity = 0;
+  let scrollUpTimer = 0;
+
+  const applyScrollChoreography = () => {
+    scrollChoreoRaf = 0;
+    const rawY = window.scrollY || 0;
+    const vh = Math.max(1, window.innerHeight);
+
+    if (header) header.classList.toggle("is-scrolled", rawY > 18);
+
+    // Smooth scroll interpolation & damped momentum
+    const delta = rawY - smoothScrollY;
+    if (motionEnabled) {
+      smoothScrollY += delta * 0.22;
+      scrollVelocity = scrollVelocity * 0.84 + (rawY - lastScrollRawY) * 0.16;
+    } else {
+      smoothScrollY = rawY;
+      scrollVelocity = 0;
+    }
+    lastScrollRawY = rawY;
+
+    const scrollable = document.documentElement.scrollHeight - vh;
+    const totalProgress = scrollable > 0 ? Math.min(1, Math.max(0, rawY / scrollable)) : 0;
+
+    if (progressBar) {
+      progressBar.style.transform = `scaleX(${totalProgress})`;
+      const glowBoost = motionEnabled ? 1 + Math.min(2.2, Math.abs(scrollVelocity) * 0.045) : 1;
+      progressBar.style.setProperty("--progress-glow", glowBoost.toFixed(2));
+    }
+
+    if (!motionEnabled) return;
+
+    // 1. Aurora layered depth drift
+    if (auroraEl) {
+      auroraEl.style.setProperty("--aurora-shift-1", `${(-totalProgress * 90).toFixed(1)}px`);
+      auroraEl.style.setProperty("--aurora-shift-2", `${(totalProgress * 115).toFixed(1)}px`);
+      auroraEl.style.setProperty("--aurora-shift-3", `${(-totalProgress * 65).toFixed(1)}px`);
+    }
+
+    // 2. Hero scroll-exit 3D depth parallax & 3D Canvas fly-through
+    if (heroSectionEl) {
+      const heroProgress = Math.min(1.2, Math.max(0, smoothScrollY / (vh * 0.92)));
+      const clamped = Math.min(1, heroProgress);
+      if (heroContentEl) {
+        heroContentEl.style.setProperty("--hero-text-y", `${(-clamped * 76).toFixed(1)}px`);
+        heroContentEl.style.setProperty("--hero-text-scale", (1 - clamped * 0.055).toFixed(4));
+        heroContentEl.style.setProperty("--hero-text-opacity", Math.max(0, 1 - clamped * 1.18).toFixed(3));
+      }
+      if (heroVisualEl) {
+        heroVisualEl.style.setProperty("--hero-visual-y", `${(clamped * 42).toFixed(1)}px`);
+        heroVisualEl.style.setProperty("--hero-visual-scale", (1 - clamped * 0.075).toFixed(4));
+        heroVisualEl.style.setProperty("--hero-visual-opacity", Math.max(0, 1 - clamped * 1.05).toFixed(3));
+      }
+      heroSectionEl.style.setProperty("--hero-cue-opacity", Math.max(0, 1 - smoothScrollY / 110).toFixed(3));
+      if (heroEngine) {
+        heroEngine.setScrollState(clamped, scrollVelocity);
+      }
+    }
+
+    // 3. Subtle inner parallax for showcase & download art
+    for (const el of parallaxTargets) {
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom < -60 || rect.top > vh + 60) continue;
+      const centerNorm = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+      const shift = Math.max(-16, Math.min(16, centerNorm * 26));
+      el.style.setProperty("--scroll-parallax", `${shift.toFixed(1)}px`);
+    }
+
+    // 4. Three-step guide glowing connector beam progress
+    if (stepsEl) {
+      const rect = stepsEl.getBoundingClientRect();
+      const prog = Math.min(1, Math.max(0, (vh * 0.82 - rect.top) / (rect.height * 0.72 + 120)));
+      stepsEl.style.setProperty("--steps-progress", prog.toFixed(3));
+    }
+
+    // 5. Liquid scroll momentum micro-tilt on major glass panels
+    const momentumRx = Math.max(-3.2, Math.min(3.2, scrollVelocity * 0.065));
+    for (const panel of momentumPanels) {
+      panel.style.setProperty("--scroll-momentum-rx", `${momentumRx.toFixed(2)}deg`);
+    }
+
+    if (Math.abs(rawY - smoothScrollY) > 0.35 || Math.abs(scrollVelocity) > 0.08) {
+      scrollChoreoRaf = requestAnimationFrame(applyScrollChoreography);
+    } else {
+      smoothScrollY = rawY;
+      scrollVelocity = 0;
+      for (const panel of momentumPanels) {
+        panel.style.setProperty("--scroll-momentum-rx", "0deg");
+      }
+    }
+  };
+
+  let prevEventScrollY = window.scrollY || 0;
+  window.addEventListener(
+    "scroll",
+    () => {
+      const nowY = window.scrollY || 0;
+      const goingUp = nowY < prevEventScrollY - 4 && nowY > 120;
+      prevEventScrollY = nowY;
+      if (header && header.classList.contains("edge-dock") && motionEnabled) {
+        if (goingUp) {
+          header.classList.add("is-scroll-up");
+          clearTimeout(scrollUpTimer);
+          scrollUpTimer = setTimeout(() => header.classList.remove("is-scroll-up"), 900);
+        } else if (nowY > 20) {
+          header.classList.remove("is-scroll-up");
+        }
+      }
+      if (!scrollChoreoRaf) {
+        scrollChoreoRaf = requestAnimationFrame(applyScrollChoreography);
+      }
+    },
+    { passive: true },
+  );
+  applyScrollChoreography();
 
   /* =========================================================
      True 3D Perspective Voxel Canvas + Force Field & Shockwaves
@@ -384,6 +509,13 @@
     let pointerActive = false;
     let camX = 0;
     let camY = 0;
+    let scrollProgress = 0;
+    let scrollSpeedBoost = 0;
+
+    const setScrollState = (progress, velocity) => {
+      scrollProgress = Math.max(0, Math.min(1, progress || 0));
+      scrollSpeedBoost = Math.min(4, Math.abs(velocity || 0) * 0.045);
+    };
 
     const getPalette = () => {
       const hue = Number(getComputedStyle(root).getPropertyValue("--hue")) || 216;
@@ -530,16 +662,19 @@
         ctx.fill();
       }
 
-      // Update cube spring repulsion & Z-sort
+      // Update cube spring repulsion & Z-sort (with scroll fly-through depth)
+      const scrollDepthShift = scrollProgress * 145;
+      const scrollVerticalShift = -scrollProgress * height * 0.24;
       const projectedCubes = cubes.map((cube) => {
         const bob = Math.sin(elapsed * cube.bobSpeed + cube.bobPhase) * cube.bobAmp;
-        const baseX = cube.nx * (width * 0.58) - camX * (320 / cube.z) * 52;
-        const baseY = cube.ny * (height * 0.46) + bob - camY * (320 / cube.z) * 38;
+        const effDepth = Math.max(95, cube.z - scrollDepthShift);
+        const baseX = cube.nx * (width * 0.58) - camX * (320 / effDepth) * 52;
+        const baseY = cube.ny * (height * 0.46) + bob + scrollVerticalShift - camY * (320 / effDepth) * 38;
 
         if (dt > 0) {
           // Soft pointer force field around cursor
           if (pointerActive) {
-            const scale = fov / cube.z;
+            const scale = fov / effDepth;
             const screenX = cx + (baseX + cube.ox) * scale;
             const screenY = cy + (baseY + cube.oy) * scale;
             const dx = screenX - pointerPxX;
@@ -563,7 +698,7 @@
           cube.ox += cube.vx * dt;
           cube.oy += cube.vy * dt;
 
-          const spinFactor = 1 + cube.spinBoost;
+          const spinFactor = 1 + cube.spinBoost + scrollSpeedBoost;
           cube.rx += cube.vrx * spinFactor * dt;
           cube.ry += cube.vry * spinFactor * dt;
           cube.rz += cube.vrz * spinFactor * dt;
@@ -575,7 +710,7 @@
           cube,
           worldX: baseX + cube.ox,
           worldY: baseY + cube.oy,
-          depth: cube.z,
+          depth: effDepth,
         };
       });
 
@@ -738,7 +873,7 @@
     resize();
     syncRunState();
 
-    return { syncRunState, pulseAt };
+    return { syncRunState, pulseAt, setScrollState };
   };
 
   heroEngine = initHero3D();
