@@ -27,7 +27,7 @@
     const palette = palettes.find((item) => item.id === id);
     root.dataset.theme = value;
     root.dataset.mode = mode;
-    root.style.setProperty("--hue", palette.hue);
+    root.style.setProperty("--hue", String(palette.hue));
     root.style.colorScheme = mode;
     document
       .querySelectorAll("[data-theme-choice]")
@@ -44,14 +44,19 @@
     if (meta)
       meta.content =
         mode === "dark"
-          ? `hsl(${palette.hue} 15% 11%)`
-          : `hsl(${palette.hue} 25% 97%)`;
+          ? `hsl(${palette.hue} 28% 8%)`
+          : `hsl(${palette.hue} 35% 96%)`;
     if (persist) {
       manual = true;
       try {
         localStorage.setItem("bccl-theme", value);
       } catch {}
     }
+    window.dispatchEvent(
+      new CustomEvent("bccl:themechange", {
+        detail: { value, mode, hue: palette.hue, name: palette.name },
+      }),
+    );
   };
   apply(current);
   systemDark.addEventListener("change", (event) => {
@@ -68,14 +73,14 @@
         button.type = "button";
         button.className = "theme-choice";
         button.dataset.themeChoice = value;
-        button.style.setProperty("--swatch-hue", palette.hue);
+        button.style.setProperty("--swatch-hue", String(palette.hue));
         button.dataset.swatchMode = mode;
         button.setAttribute(
           "aria-label",
           `${mode === "dark" ? "深色" : "浅色"}${palette.name}`,
         );
         button.innerHTML =
-          '<span class="theme-swatch" aria-hidden="true"></span><span></span><span class="theme-selected" aria-hidden="true">✓</span>';
+          '<span class="theme-swatch" aria-hidden="true"></span><span class="theme-name"></span><span class="theme-selected" aria-hidden="true">✓</span>';
         button.children[1].textContent = palette.name;
         button.addEventListener("click", () => apply(value, true));
         grid.append(button);

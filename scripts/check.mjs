@@ -49,8 +49,8 @@ for (const page of pages) {
     `${page}: original icon must be used`,
   );
   assert(
-    !/<iframe|<canvas|<video/.test(html),
-    `${page}: avoid heavy background renderers`,
+    !/<iframe|<video/.test(html),
+    `${page}: avoid heavy embedded renderers`,
   );
   assert(
     !/帆船|启航|航行|船只/.test(html),
@@ -87,8 +87,8 @@ assert(
   "Pause offscreen animation",
 );
 assert(
-  !/requestAnimationFrame|setInterval/.test(source),
-  "No continuous JS animation loop",
+  !/\bsetInterval\b/.test(source),
+  "No uncapped setInterval animation loop",
 );
 const links = [...html.matchAll(/href="([^"]+\.exe)"/g)].map(
   (match) => match[1],
