@@ -90,15 +90,16 @@ assert(
   !/\bsetInterval\b/.test(source),
   "No uncapped setInterval animation loop",
 );
-const links = [...html.matchAll(/href="([^"]+\.exe)"/g)].map(
+const downloadsHtml = await readFile(resolve(root, "downloads/index.html"), "utf8");
+const links = [...downloadsHtml.matchAll(/href="([^"]+\.exe)"/g)].map(
   (match) => match[1],
 );
 assert(
-  links.length >= 3 && links.every(link => link === "./downloads/BoatChrisCraftLauncher-windowsx64.exe"),
-  "Latest download links must use the same verified file",
+  links.length >= 3 && links.every(link => link === "./BoatChrisCraftLauncher-windowsx64.exe"),
+  "Latest download links on downloads page must use the same verified file",
 );
-assert.match(html, /<button\s+id="stable-download"[^>]+\bdisabled\b/, "The stable button stays disabled until a stable release is available");
-assert.match(html, /<a id="latest-download"[^>]+>下载最新版\(可能不稳定\)<\/a>/, "Keep the separate latest release link");
+assert.match(downloadsHtml, /<button\s+id="stable-download"[^>]+\bdisabled\b/, "The stable button stays disabled until a stable release is available");
+assert.match(downloadsHtml, /<a id="latest-download"[^>]+>下载最新版\(可能不稳定\)<\/a>/, "Keep the separate latest release link");
 assert.equal(categories.length, 4);
 assert.equal(Object.keys(launchers).length, 3);
 assert.equal(

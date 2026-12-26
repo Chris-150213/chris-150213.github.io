@@ -1053,6 +1053,157 @@
   }
 
   /* =========================================================
+     Sentient Edge-Collapsed Toolbar (Living Idle Micro-Gestures)
+     ========================================================= */
+  const initSentientDock = () => {
+    const dock = document.querySelector(".site-header.edge-dock");
+    if (!dock) return;
+    const handle = dock.querySelector("#dock-handle");
+    const sensor = dock.querySelector(".dock-sensor");
+    const navBar = dock.querySelector(".nav-bar");
+    const mobileMenu = dock.querySelector("#mobile-nav");
+    const themeDialog = document.querySelector("#theme-dialog");
+
+    let isOpen = false;
+    let closeTimer = 0;
+    let idleTimer = 0;
+    let gestureTimer = 0;
+    let pinnedByTap = false;
+
+    const clearGestures = () => {
+      clearTimeout(gestureTimer);
+      dock.classList.remove("is-peeking", "is-shimmering", "is-blinking");
+    };
+
+    const setOpen = (next, withSound = false) => {
+      clearTimeout(closeTimer);
+      if (next === isOpen) return;
+      isOpen = next;
+      clearGestures();
+      dock.classList.toggle("is-open", isOpen);
+      if (handle) {
+        handle.setAttribute("aria-expanded", String(isOpen));
+        handle.setAttribute("aria-label", isOpen ? "收起工具栏" : "展开工具栏");
+      }
+      if (withSound) {
+        if (isOpen) haptics.tick();
+      }
+      if (!isOpen) {
+        pinnedByTap = false;
+        scheduleIdle();
+      } else {
+        clearTimeout(idleTimer);
+      }
+    };
+
+    const scheduleClose = (delay = 280) => {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => {
+        if (pinnedByTap) return;
+        if (mobileMenu && !mobileMenu.hidden) return;
+        if (themeDialog && themeDialog.open) return;
+        if (dock.matches(":hover")) return;
+        setOpen(false);
+      }, delay);
+    };
+
+    const triggerIdleGesture = () => {
+      if (isOpen || document.hidden || !motionEnabled) {
+        scheduleIdle();
+        return;
+      }
+      clearGestures();
+      const roll = Math.random();
+      let cls = "is-shimmering";
+      let dur = 1200;
+      if (roll < 0.42) {
+        cls = "is-peeking";
+        dur = 950;
+      } else if (roll < 0.72) {
+        cls = "is-shimmering";
+        dur = 1250;
+      } else {
+        cls = "is-blinking";
+        dur = 820;
+      }
+      dock.classList.add(cls);
+      gestureTimer = setTimeout(() => {
+        dock.classList.remove(cls);
+        scheduleIdle();
+      }, dur);
+    };
+
+    const scheduleIdle = (customDelay) => {
+      clearTimeout(idleTimer);
+      const delay =
+        typeof customDelay === "number"
+          ? customDelay
+          : 5200 + Math.random() * 4600;
+      idleTimer = setTimeout(triggerIdleGesture, delay);
+    };
+
+    // Hover triggers on top sensor, handle, and expanded bar
+    [sensor, handle, navBar].forEach((zone) => {
+      if (!zone) return;
+      zone.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "touch") return;
+        setOpen(true, true);
+      });
+    });
+
+    dock.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "touch") return;
+      scheduleClose(280);
+    });
+
+    if (handle) {
+      handle.addEventListener("click", (event) => {
+        event.stopPropagation();
+        pinnedByTap = !isOpen;
+        setOpen(!isOpen, true);
+      });
+    }
+
+    // Subtle magnetic anticipation when cursor approaches top edge
+    window.addEventListener(
+      "pointermove",
+      (event) => {
+        if (!motionEnabled || !handle || isOpen || event.pointerType !== "mouse") return;
+        if (event.clientY < 135) {
+          const proximity = 1 - event.clientY / 135;
+          const offsetX = Math.max(-28, Math.min(28, (event.clientX - window.innerWidth / 2) * 0.085));
+          const offsetY = proximity * 4.5;
+          handle.style.setProperty("--dock-nudge-x", `${offsetX.toFixed(1)}px`);
+          handle.style.setProperty("--dock-nudge-y", `${offsetY.toFixed(1)}px`);
+        } else {
+          handle.style.setProperty("--dock-nudge-x", "0px");
+          handle.style.setProperty("--dock-nudge-y", "0px");
+        }
+      },
+      { passive: true },
+    );
+
+    document.addEventListener("pointerdown", (event) => {
+      if (isOpen && !event.target.closest(".site-header")) {
+        pinnedByTap = false;
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && isOpen) {
+        pinnedByTap = false;
+        setOpen(false);
+      }
+    });
+
+    // Gentle greeting shimmer shortly after load
+    scheduleIdle(1400);
+  };
+
+  initSentientDock();
+
+  /* =========================================================
      Mobile Navigation Drawer
      ========================================================= */
   const menu = document.querySelector("#mobile-nav");

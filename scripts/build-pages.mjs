@@ -285,25 +285,24 @@ for (const page of pages) {
     .replace("<!-- download-backup -->", cnbMirror
       ? `<a class="text-link" href="${localDownload}" download="${downloadName}">备用下载</a>`
       : "");
-  if (page === "index.html" && stableFile) {
+  const prefix = page === "downloads/index.html" ? "../" : "./";
+  if ((page === "index.html" || page === "downloads/index.html") && stableFile) {
     const stablePath = stable === latest ? localDownload
-      : `./downloads/stable/${downloadName}?v=${stableFile.sha256.slice(0, 12)}`;
+      : `${page === "downloads/index.html" ? "./" : "./downloads/"}stable/${downloadName}?v=${stableFile.sha256.slice(0, 12)}`;
     const stableUrl = escapeHtml(stableFile.cnbMirror ?? stablePath);
     rendered = rendered
       .replace(/<button\s+id="stable-download"[^>]*>([\s\S]*?)<\/button>/,
         (_, content) => `<a id="stable-download" class="button button-primary" href="${stableUrl}" download="${downloadName}">${content}</a>`)
       .replace('<span id="stable-download-status">暂无正式版</span>', "");
   }
-  if (page === "index.html" && !latestAvailable) {
+  if ((page === "index.html" || page === "downloads/index.html") && !latestAvailable) {
     rendered = rendered.replace(/<a id="latest-download"[^>]*>[^<]*<\/a>/,
       '<span id="latest-download">最新版暂无 Windows x64 EXE</span>');
   }
-  if (page === "index.html") {
-    for (const asset of ["styles.css", "app.js"]) {
-      const bytes = await readFile(join(root, asset));
-      const version = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
-      rendered = rendered.replace(`"./${asset}"`, `"./${asset}?v=${version}"`);
-    }
+  for (const asset of ["styles.css", "app.js", "themes.js"]) {
+    const assetBytes = await readFile(join(root, asset));
+    const assetHash = createHash("sha256").update(assetBytes).digest("hex").slice(0, 16);
+    rendered = rendered.replace(`"${prefix}${asset}"`, `"${prefix}${asset}?v=${assetHash}"`);
   }
   await writeFile(join(dist, page), rendered);
 }

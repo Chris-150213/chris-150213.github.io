@@ -3,47 +3,523 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f8f2" />
-    <title>下载 BCCL</title>
+    <meta name="theme-color" content="#0f1520" />
+    <meta
+      name="description"
+      content="下载 BCCL（Boat Chris Craft Launcher）Windows x64 单文件版，查看快速上手、SHA-256 校验、版本说明与常见问题 Q&A。"
+    />
+    <title>下载与 Q&amp;A · BCCL</title>
     <link rel="icon" href="../assets/icon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="../assets/icon.png" />
     <script src="../themes.js"></script>
     <link rel="stylesheet" href="../styles.css" />
+    <script src="../app.js" defer></script>
   </head>
-  <body>
-    <main class="section container">
-      <div class="download-card">
-        <div class="download-art">
-          <div class="app-icon-tile">
-            <img src="../assets/icon.ico" width="108" height="108" alt="" />
+  <body class="downloads-page">
+    <a class="skip-link" href="#download">跳转到下载内容</a>
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+    <div class="ambient-aurora" aria-hidden="true">
+      <div class="aurora-orb orb-1"></div>
+      <div class="aurora-orb orb-2"></div>
+      <div class="aurora-orb orb-3"></div>
+    </div>
+
+    <svg
+      class="symbol-library"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14m-6-6 6 6-6 6" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5" />
+      </symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24">
+        <path
+          d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.5 1.5 0 0 1 1-2.8h2a4 4 0 0 0 4-4C21 6 17 3 12 3Z"
+        />
+        <path d="M7 11h.01M9 7h.01M14 7h.01M17 10h.01" stroke-width="3" />
+      </symbol>
+      <symbol id="i-windows" viewBox="0 0 24 24">
+        <path
+          d="m3 5 8-1v7H3V5Zm10-1.3L22 2v9h-9V3.7ZM3 13h8v7l-8-1v-6Zm10 0h9v9l-9-1.7V13Z"
+          fill="currentColor"
+          stroke="none"
+        />
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path d="m8 10 4 4 4-4" />
+      </symbol>
+      <symbol id="i-motion" viewBox="0 0 24 24">
+        <path d="M4 8h9a4 4 0 1 0-4-4M2 12h15a4 4 0 1 1-4 4M5 16h3" />
+      </symbol>
+      <symbol id="i-external" viewBox="0 0 24 24">
+        <path d="M14 3h7v7m0-7L10 14M10 3H3v18h18v-7" />
+      </symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="13" height="13" rx="2" />
+        <path d="M16 8V3H3v13h5" />
+      </symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24">
+        <path d="M11 5 6 9H3v6h3l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7m2.8-9.8a9 9 0 0 1 0 12.6" />
+      </symbol>
+      <symbol id="i-sound-off" viewBox="0 0 24 24">
+        <path d="M11 5 6 9H3v6h3l5 4V5Zm11 4-6 6m0-6 6 6" />
+      </symbol>
+    </svg>
+
+    <!-- 灵性边缘收缩工具栏 -->
+    <header class="site-header edge-dock" id="site-header">
+      <div class="dock-sensor" aria-hidden="true"></div>
+      <div class="dock-shell container">
+        <div class="nav-bar">
+          <a class="brand" href="../index.html" aria-label="返回 BCCL 首页">
+            <span class="brand-icon-wrap">
+              <img src="../assets/icon.ico" width="34" height="34" alt="" />
+            </span>
+            <span>BCCL</span>
+          </a>
+          <nav class="desktop-nav" aria-label="主导航">
+            <a href="../index.html">首页</a>
+            <a href="#download" aria-current="page">下载</a>
+            <a href="#faq">Q&amp;A</a>
+            <a href="#release-notes">版本说明</a>
+            <a href="../compare.html">对比</a>
+            <a href="../bugs/">BUG反馈</a>
+          </nav>
+          <div class="nav-actions">
+            <button
+              class="theme-trigger icon-button"
+              aria-label="切换主题"
+              title="切换主题"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="theme-dialog"
+            >
+              <svg aria-hidden="true" class="icon"><use href="#i-palette" /></svg>
+            </button>
+            <button
+              class="sound-toggle icon-button"
+              type="button"
+              aria-label="关闭触感音效"
+              aria-pressed="true"
+              title="触感音效已开启"
+            >
+              <svg aria-hidden="true" class="icon icon-sound-on"><use href="#i-sound" /></svg>
+              <svg aria-hidden="true" class="icon icon-sound-off"><use href="#i-sound-off" /></svg>
+            </button>
+            <button
+              class="motion-toggle icon-button"
+              type="button"
+              aria-label="关闭动态效果"
+              aria-pressed="true"
+              title="关闭动态效果"
+            >
+              <svg aria-hidden="true" class="icon"><use href="#i-motion" /></svg>
+            </button>
+            <a
+              class="button button-small button-primary"
+              href="./BoatChrisCraftLauncher-windowsx64.exe"
+              download="BoatChrisCraftLauncher-windowsx64.exe"
+            >
+              <svg aria-hidden="true" class="icon"><use href="#i-download" /></svg>
+              <span class="download-label">直接下载</span>
+              <span class="compact-download">下载</span>
+            </a>
+            <button
+              class="menu-toggle icon-button"
+              type="button"
+              aria-expanded="false"
+              aria-controls="mobile-nav"
+              aria-label="打开导航"
+            >
+              <span></span><span></span>
+            </button>
           </div>
-          <span class="art-wordmark">BCCL</span>
         </div>
-        <div class="download-content">
-          <h1>下载 BCCL</h1>
-          <p>Windows x64 · <!-- release:version -->发布版本<!-- /release:version --> · <!-- release:size-mib -->查看文件大小<!-- /release:size-mib --></p>
-          <div class="release-meta">
-            <span>BoatChrisCraftLauncher-windowsx64.exe</span>
-          </div>
-          <a class="button button-primary" href="./BoatChrisCraftLauncher-windowsx64.exe" download="BoatChrisCraftLauncher-windowsx64.exe">下载 Windows 版</a>
-          <!-- download-backup -->
-          <div class="release-details">
-            <p><!-- release:runtime-requirement -->请查看发布版本的运行要求。<!-- /release:runtime-requirement --></p>
-            <p>文件大小：<!-- release:size-bytes -->249,778,250<!-- /release:size-bytes --> 字节</p>
-            <p>SHA-256</p>
-            <code class="file-hash"><!-- release:sha256 -->ee3b699b3c4f88e376ea925e707505d901e813ab247061b717abbe992604fc23<!-- /release:sha256 --></code>
-          </div>
-          <p><a class="text-link" href="../index.html">返回官网</a></p>
-        </div>
+        <nav id="mobile-nav" class="mobile-nav" aria-label="移动端导航" hidden>
+          <a href="../index.html">返回首页</a>
+          <a href="#download">下载 BCCL</a>
+          <a href="#guide">三步上手</a>
+          <a href="#release-notes">版本说明</a>
+          <a href="#faq">常见问题 Q&amp;A</a>
+          <a href="../compare.html">对比其他启动器</a>
+          <a href="../Tools/">更多工具</a>
+          <a href="../bugs/">BUG反馈</a>
+        </nav>
+        <button
+          class="dock-handle"
+          id="dock-handle"
+          type="button"
+          aria-label="展开工具栏"
+          aria-expanded="false"
+        >
+          <span class="dock-handle-shimmer" aria-hidden="true"></span>
+          <span class="dock-handle-dot" aria-hidden="true"></span>
+          <span class="dock-handle-pill" aria-hidden="true"></span>
+        </button>
       </div>
-      <section id="emoji" style="margin-top: 2rem">
-        <h2>联机动态表情</h2>
-        <p>完整资源包包含 566 个动态表情，大小为 98.2 MiB。支持在线表情的启动器会自动下载并缓存。</p>
-        <a class="text-link" href="https://bccl.dpdns.org/emoji/builtin-v3.pack.gz" download="builtin-v3.pack.gz">下载完整表情包</a>
+    </header>
+
+    <main id="main" class="downloads-main">
+      <section class="section download-section container" id="download" aria-labelledby="download-title">
+        <div class="downloads-page-head">
+          <a class="text-link back-home-link" href="../index.html">← 返回官网首页</a>
+          <div class="downloads-subnav" aria-label="页内跳转">
+            <a href="#guide">快速开始</a>
+            <a href="#emoji">联机表情</a>
+            <a href="#release-notes">版本说明</a>
+            <a href="#faq">Q&amp;A 问答</a>
+          </div>
+        </div>
+
+        <div class="download-card glass-3d reveal" data-tilt data-tilt-max="4">
+          <div class="card-spotlight" aria-hidden="true"></div>
+          <div class="download-art" aria-hidden="true">
+            <div class="art-orbit orbit-one"></div>
+            <div class="art-orbit orbit-two"></div>
+            <div class="art-orbit orbit-three"></div>
+            <span class="art-plus plus-one">+</span>
+            <span class="art-plus plus-two">+</span>
+            <div class="app-icon-pedestal">
+              <div class="app-icon-tile">
+                <img src="../assets/icon.ico" width="108" height="108" alt="" />
+              </div>
+              <div class="app-icon-shadow"></div>
+            </div>
+            <span class="art-wordmark">BCCL</span>
+            <span class="art-subtitle">BUILT FOR YOUR WORLD.</span>
+          </div>
+
+          <div class="download-content">
+            <p class="eyebrow">DOWNLOAD BCCL</p>
+            <h1 id="download-title">热爱的世界，<br />随时打开。</h1>
+            <p>单文件 Windows x64 版，完整封装工作台与内置联机组件。</p>
+            <div class="release-meta">
+              <span class="release-tag"><!-- release:version -->v1.0.0-release<!-- /release:version --></span>
+              <span>Windows x64</span>
+              <span><!-- release:size-mib -->166.1 MiB<!-- /release:size-mib --></span>
+            </div>
+
+            <div class="download-primary-row">
+              <button
+                id="stable-download"
+                type="button"
+                class="button button-primary button-shine"
+                aria-describedby="stable-download-status"
+                disabled
+              >
+                <svg aria-hidden="true" class="icon"><use href="#i-windows" /></svg>
+                <span>免费下载正式版</span>
+                <svg aria-hidden="true" class="icon arrow"><use href="#i-download" /></svg>
+              </button>
+              <a
+                class="button button-outline"
+                href="./BoatChrisCraftLauncher-windowsx64.exe"
+                download="BoatChrisCraftLauncher-windowsx64.exe"
+              >
+                <svg aria-hidden="true" class="icon"><use href="#i-download" /></svg>
+                <span>下载当前构建</span>
+              </a>
+            </div>
+
+            <p class="hero-download-options">
+              <a id="latest-download" class="text-link" href="./BoatChrisCraftLauncher-windowsx64.exe" download="BoatChrisCraftLauncher-windowsx64.exe">下载最新版(可能不稳定)</a>
+              <span id="stable-download-status">暂无正式版</span>
+            </p>
+
+            <p class="release-note">更新启动器前，建议先备份重要游戏数据。</p>
+
+            <div class="download-links">
+              <!-- download-backup -->
+              <a href="#release-notes">
+                版本说明
+                <svg aria-hidden="true" class="icon small"><use href="#i-chevron" /></svg>
+              </a>
+              <button
+                id="copy-hash"
+                type="button"
+                data-hash="1f54d897ce98aeff6abe97273159e41cb7e6125d5f92f81561c16df03dd262f8"
+              >
+                复制 SHA-256
+                <svg aria-hidden="true" class="icon small"><use href="#i-copy" /></svg>
+              </button>
+            </div>
+
+            <details class="release-details">
+              <summary>
+                文件信息与运行说明
+                <svg aria-hidden="true" class="icon small"><use href="#i-chevron" /></svg>
+              </summary>
+              <div class="accordion-content">
+                <div class="accordion-inner">
+                  <p><!-- release:runtime-requirement -->运行前请安装 Microsoft .NET Desktop Runtime 8.0（Windows x64，最低版本 8.0.0）。<!-- /release:runtime-requirement --></p>
+                  <p>文件大小：<!-- release:size-bytes -->174,193,048<!-- /release:size-bytes --> 字节。</p>
+                  <p class="hash-label">SHA-256</p>
+                  <code class="file-hash"><!-- release:sha256 -->1f54d897ce98aeff6abe97273159e41cb7e6125d5f92f81561c16df03dd262f8<!-- /release:sha256 --></code>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
       </section>
-      <section id="release-notes" style="margin-top: 2rem">
-        <h2>版本说明</h2>
-        <p style="white-space: pre-wrap; overflow-wrap: anywhere"><!-- release:notes -->版本说明将在发布时同步。<!-- /release:notes --></p>
+
+      <section class="guide-section" id="guide" aria-labelledby="guide-title">
+        <div class="container">
+          <div class="section-heading reveal">
+            <div>
+              <p class="eyebrow">READY WHEN YOU ARE</p>
+              <h2 id="guide-title">三步，开启你的世界。</h2>
+            </div>
+            <a class="text-link" href="#faq">
+              查看常见问题
+              <svg aria-hidden="true" class="icon"><use href="#i-arrow" /></svg>
+            </a>
+          </div>
+          <div class="steps">
+            <article class="step glass-3d reveal" data-tilt>
+              <div class="card-spotlight" aria-hidden="true"></div>
+              <span class="step-index">01</span>
+              <div>
+                <h3>下载并打开 BCCL</h3>
+                <p>下载 Windows x64 单文件版，放进独立文件夹后运行。首次启动会自动准备所需缓存。</p>
+                <span class="step-tag">一个 EXE，准备就绪</span>
+              </div>
+            </article>
+            <article class="step glass-3d reveal" data-tilt>
+              <div class="card-spotlight" aria-hidden="true"></div>
+              <span class="step-index">02</span>
+              <div>
+                <h3>准备账号与游戏</h3>
+                <p>配置账号、选择游戏版本与加载器；可在内置 Java 下载器中按需安装 JDK。</p>
+                <span class="step-tag">选择属于你的玩法</span>
+              </div>
+            </article>
+            <article class="step glass-3d reveal" data-tilt>
+              <div class="card-spotlight" aria-hidden="true"></div>
+              <span class="step-index">03</span>
+              <div>
+                <h3>点击启动，去冒险</h3>
+                <p>进入方块世界。想和朋友一起？切到联机页创建或加入房间即可开玩。</p>
+                <span class="step-tag">下一段故事，由你书写</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section container downloads-extras" aria-label="资源与版本说明">
+        <article class="glass-panel extra-card reveal" id="emoji">
+          <p class="eyebrow">MULTIPLAYER PACK</p>
+          <h2>联机动态表情</h2>
+          <p>完整资源包包含 566 个动态表情，大小为 98.2 MiB。支持在线表情的启动器会自动下载并缓存。</p>
+          <a
+            class="button button-outline button-small"
+            href="https://bccl.dpdns.org/emoji/builtin-v3.pack.gz"
+            download="builtin-v3.pack.gz"
+          >
+            <svg aria-hidden="true" class="icon"><use href="#i-download" /></svg>
+            <span>下载完整表情包</span>
+          </a>
+        </article>
+
+        <article class="glass-panel extra-card reveal" id="release-notes">
+          <p class="eyebrow">CHANGELOG</p>
+          <h2>版本说明</h2>
+          <p class="release-notes-body"><!-- release:notes -->版本说明将在发布时同步。<!-- /release:notes --></p>
+        </article>
+      </section>
+
+      <section class="section faq-section container" id="faq" aria-labelledby="faq-title">
+        <div class="faq-intro reveal">
+          <p class="eyebrow">Q&amp;A</p>
+          <h2 id="faq-title">出发前，<br />你可能想知道。</h2>
+          <p>把问题留在这里，<br />把好奇带进世界。</p>
+          <a class="text-link" href="../bugs/">
+            反馈问题
+            <svg aria-hidden="true" class="icon"><use href="#i-arrow" /></svg>
+          </a>
+        </div>
+        <div class="faq-list reveal">
+          <details>
+            <summary>
+              BCCL 是什么？
+              <svg aria-hidden="true" class="icon"><use href="#i-chevron" /></svg>
+            </summary>
+            <div class="accordion-content">
+              <div class="accordion-inner">
+                <p>
+                  BCCL 全称 Boat Chris Craft Launcher，是一款面向 Windows 的 Minecraft Java 版启动器，提供游戏安装、版本与实例管理、资源下载、Java 管理、账号配置及内置联机功能。
+                </p>
+              </div>
+            </div>
+          </details>
+          <details>
+            <summary>
+              支持哪些系统？需要额外安装运行时吗？
+              <svg aria-hidden="true" class="icon"><use href="#i-chevron" /></svg>
+            </summary>
+            <div class="accordion-content">
+              <div class="accordion-inner">
+                <p>本站提供 Windows x64 版本，建议在 Windows 10 / 11 64 位系统上使用。</p>
+                <p>
+                  <strong>启动器运行时：</strong
+                  ><!-- release:runtime-requirement -->运行前请安装 Microsoft .NET Desktop Runtime 8.0（Windows x64，最低版本 8.0.0）。<!-- /release:runtime-requirement -->
+                </p>
+                <p>
+                  <strong>联机界面运行时：</strong>Microsoft Edge WebView2 Evergreen Runtime（x64）。若提示缺少该组件，请前往
+                  <a
+                    href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >微软官方下载页面</a
+                  >
+                  安装 x64 版 WebView2 Evergreen Runtime。
+                </p>
+                <p>
+                  <strong>Minecraft 游戏运行环境：</strong>需要与所选游戏版本匹配的 Java（JRE / JDK），可在启动器的 Java 下载器中获取。
+                </p>
+              </div>
+            </div>
+          </details>
+          <details>
+            <summary>
+              为什么只有一个 EXE？第一次打开会做什么？
+              <svg aria-hidden="true" class="icon"><use href="#i-chevron" /></svg>
+            </summary>
+            <div class="accordion-content">
+              <div class="accordion-inner">
+                <p>
+                  启动器和内置联机组件封装在同一个文件中。首次打开时会解压必要依赖并创建缓存，准备时间取决于磁盘和系统环境。软件仍会正常写入配置、日志与游戏数据，建议将 EXE 放在独立文件夹里。
+                </p>
+              </div>
+            </div>
+          </details>
+          <details>
+            <summary>
+              可以安装模组和整合包吗？
+              <svg aria-hidden="true" class="icon"><use href="#i-chevron" /></svg>
+            </summary>
+            <div class="accordion-content">
+              <div class="accordion-inner">
+                <p>
+                  可以。下载页提供游戏与加载器安装，以及模组、资源包和整合包等社区资源下载。请确认游戏版本、加载器与模组版本兼容，并在修改已有实例前备份存档。
+                </p>
+              </div>
+            </div>
+          </details>
+          <details>
+            <summary>
+              怎样和好友联机？
+              <svg aria-hidden="true" class="icon"><use href="#i-chevron" /></svg>
+            </summary>
+            <div class="accordion-content">
+              <div class="accordion-inner">
+                <p>
+                  打开“联机”页面，使用内置 MCTier 创建或加入房间，再按房间内提示进入游戏。联机体验取决于双方网络、防火墙和系统权限。语音、共享与远程控制功能应在参与者知情并同意后使用。
+                </p>
+              </div>
+            </div>
+          </details>
+          <details>
+            <summary>
+              启动器是否包含游戏？正版账号如何登录？
+              <svg aria-hidden="true" class="icon"><use href="#i-chevron" /></svg>
+            </summary>
+            <div class="accordion-content">
+              <div class="accordion-inner">
+                <p>
+                  BCCL 是启动与管理工具，不包含 Minecraft 游戏授权。请使用你拥有的正版账号和合法获取的游戏内容。Microsoft 正版登录可能需要先在启动器的“正版登录设置”中填写 OAuth Client ID，具体以启动器中的提示为准。
+                </p>
+              </div>
+            </div>
+          </details>
+          <details>
+            <summary>
+              在哪里获取源码、查看许可或报告问题？
+              <svg aria-hidden="true" class="icon"><use href="#i-chevron" /></svg>
+            </summary>
+            <div class="accordion-content">
+              <div class="accordion-inner">
+                <p>
+                  可以访问
+                  <a
+                    href="https://github.com/123ugbu1312u/Boat-Chris-Craft-Launcher"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >BCCL 源码仓库</a
+                  >
+                  查看项目文档与许可，或在 <a href="../bugs/">BUG反馈</a> 页面直接报告问题。
+                </p>
+              </div>
+            </div>
+          </details>
+        </div>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="container footer-minimal">
+        <a class="brand" href="../index.html">
+          <span class="brand-icon-wrap">
+            <img src="../assets/icon.ico" width="32" height="32" alt="BCCL 应用图标" />
+          </span>
+          <span>BCCL</span>
+        </a>
+        <div class="footer-links">
+          <a href="../index.html">首页</a>
+          <a href="../compare.html">对比启动器</a>
+          <a href="../bugs/">BUG反馈</a>
+          <a
+            href="https://github.com/123ugbu1312u/Boat-Chris-Craft-Launcher"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+            <svg aria-hidden="true" class="icon small"><use href="#i-external" /></svg>
+          </a>
+        </div>
+        <p class="footer-copy">
+          © <span id="year">2026</span> BCCL · Chris &amp; BoatMinecraft · 非 Minecraft 官方产品
+        </p>
+      </div>
+    </footer>
+
+    <dialog
+      class="theme-dialog"
+      id="theme-dialog"
+      aria-labelledby="theme-dialog-title"
+    >
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">MAKE IT YOURS</p>
+          <h2 id="theme-dialog-title">选一种舒服的颜色。</h2>
+        </div>
+        <button
+          class="dialog-close icon-button"
+          type="button"
+          aria-label="关闭主题选择"
+        >
+          ×
+        </button>
+      </div>
+      <p class="theme-explainer">
+        12 种官网主题，6 浅 6 深，自动保存在当前浏览器。
+      </p>
+      <div class="theme-group">
+        <h3>浅色 · 清透柔和</h3>
+        <div class="theme-grid" data-theme-grid="light"></div>
+      </div>
+      <div class="theme-group">
+        <h3>深色 · 安静舒适</h3>
+        <div class="theme-grid" data-theme-grid="dark"></div>
+      </div>
+      <p class="theme-current">
+        当前：<span data-current-theme>浅色 · 雾蓝</span>
+      </p>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>

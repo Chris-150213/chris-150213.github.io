@@ -571,7 +571,7 @@ select:focus-visible {
 }
 
 /* =========================================================
-   Floating Liquid Glass Header
+   Floating Liquid Glass Header & Sentient Edge Dock
    ========================================================= */
 .site-header {
   position: sticky;
@@ -583,6 +583,338 @@ select:focus-visible {
 
 .site-header.is-scrolled {
   padding: 8px 0;
+}
+
+/* Sentient Edge-Collapsed Dock (index & downloads) */
+.site-header.edge-dock {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 180;
+  padding: 0;
+  pointer-events: none;
+}
+
+.dock-sensor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 26px;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+.dock-shell {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 12px;
+  pointer-events: none;
+}
+
+.edge-dock .nav-bar {
+  width: 100%;
+  min-height: 62px;
+  padding: 8px 16px;
+  border-radius: 18px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, calc(-100% - 26px), 0) scale(0.95);
+  filter: blur(6px);
+  transition:
+    transform 0.48s cubic-bezier(0.22, 1.18, 0.36, 1),
+    opacity 0.28s ease,
+    filter 0.32s ease,
+    box-shadow 0.3s ease;
+}
+
+.edge-dock.is-open .nav-bar,
+.edge-dock:focus-within .nav-bar {
+  pointer-events: auto;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+  box-shadow:
+    0 24px 54px -16px var(--shadow),
+    0 0 32px -10px var(--glow),
+    inset 0 1px 0 var(--glass-highlight);
+}
+
+.edge-dock .mobile-nav {
+  pointer-events: auto;
+  width: 100%;
+}
+
+/* Always-visible Living Edge Strip (only ~12px peeks out at rest) */
+.dock-handle {
+  --dock-nudge-x: 0px;
+  --dock-nudge-y: 0px;
+  position: fixed;
+  top: -4px;
+  left: 50%;
+  z-index: 3;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 156px;
+  height: 18px;
+  padding: 3px 16px 0;
+  border-radius: 0 0 14px 14px;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  border-top: 0;
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    0 8px 22px -6px var(--glow),
+    0 2px 8px -2px var(--shadow),
+    inset 0 -1px 0 var(--glass-highlight);
+  overflow: hidden;
+  transform: translate3d(calc(-50% + var(--dock-nudge-x)), var(--dock-nudge-y), 0);
+  transition:
+    transform 0.46s cubic-bezier(0.22, 1.32, 0.36, 1),
+    width 0.36s cubic-bezier(0.22, 1.25, 0.36, 1),
+    height 0.36s cubic-bezier(0.22, 1.25, 0.36, 1),
+    opacity 0.24s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.dock-handle:hover {
+  width: 196px;
+  height: 22px;
+  border-color: var(--accent);
+  box-shadow:
+    0 12px 28px -6px var(--glow),
+    0 0 18px -4px var(--glow-warm);
+}
+
+.edge-dock.is-open .dock-handle,
+.edge-dock:focus-within .dock-handle {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-50%, -18px, 0) scale(0.88);
+}
+
+.dock-handle-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-warm));
+  box-shadow: 0 0 8px var(--accent);
+  animation: dockBreathe 3.4s ease-in-out infinite;
+}
+
+.dock-handle-pill {
+  width: 44px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-warm));
+  opacity: 0.72;
+  transition: width 0.32s ease, opacity 0.32s ease;
+}
+
+.dock-handle:hover .dock-handle-pill {
+  width: 62px;
+  opacity: 1;
+}
+
+.dock-handle-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgb(255 255 255 / 0.55) 50%,
+    transparent 85%
+  );
+  transform: translateX(-140%);
+  pointer-events: none;
+}
+
+@keyframes dockBreathe {
+  0%, 100% { opacity: 0.55; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.22); }
+}
+
+/* Sentient Autonomous Idle Gestures */
+.edge-dock.is-peeking .dock-handle {
+  width: 184px;
+  height: 22px;
+  border-color: hsl(var(--hue) 80% 70% / 0.72);
+  transform: translate3d(calc(-50% + var(--dock-nudge-x)), calc(var(--dock-nudge-y) + 5px), 0);
+  box-shadow:
+    0 12px 26px -6px var(--glow),
+    0 0 18px -4px var(--glow-warm);
+}
+
+.edge-dock.is-peeking .dock-handle-pill {
+  width: 58px;
+  opacity: 0.95;
+}
+
+.edge-dock.is-shimmering .dock-handle-shimmer {
+  animation: dockShimmerSweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dockShimmerSweep {
+  from { transform: translateX(-140%); }
+  to { transform: translateX(140%); }
+}
+
+.edge-dock.is-blinking .dock-handle-dot {
+  animation: dockDoubleBlink 0.75s ease-in-out forwards;
+}
+
+@keyframes dockDoubleBlink {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  20% { transform: scale(1.9); opacity: 1; box-shadow: 0 0 14px var(--accent-warm); }
+  45% { transform: scale(0.7); opacity: 0.35; }
+  70% { transform: scale(1.8); opacity: 1; box-shadow: 0 0 14px var(--accent); }
+}
+
+/* Minimal Home & Downloads Page Layout Helpers */
+.home-page .hero-minimal {
+  min-height: 100svh;
+  padding: 56px 0 64px;
+}
+
+.home-cta-strip {
+  margin-top: 40px;
+  padding: 34px 38px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.home-cta-strip h2 {
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.home-cta-strip p {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.home-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.downloads-main {
+  padding-top: 34px;
+}
+
+.downloads-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.downloads-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.downloads-subnav a {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px);
+  transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.downloads-subnav a:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.download-content h1 {
+  font-size: clamp(2rem, 3.8vw, 2.9rem);
+  font-weight: 850;
+  line-height: 1.14;
+  margin: 10px 0 14px;
+}
+
+.download-primary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.download-primary-row .button-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  filter: saturate(0.5);
+}
+
+.downloads-extras {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 24px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+
+.extra-card {
+  padding: 32px;
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.extra-card h2 {
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+.extra-card > p:not(.eyebrow) {
+  color: var(--muted);
+  line-height: 1.75;
+  font-size: 0.94rem;
+}
+
+.release-notes-body {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.footer-minimal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 28px;
+}
+
+.footer-copy {
+  font-size: 0.84rem;
+  color: var(--muted);
 }
 
 .nav-bar {
@@ -3605,8 +3937,12 @@ body:has(.shot-viewer[open]) {
   }
   .theme-gallery,
   .reading-previews,
-  .comparison-board {
+  .comparison-board,
+  .downloads-extras {
     grid-template-columns: 1fr;
+  }
+  .home-cta-strip {
+    padding: 26px 22px;
   }
 }
 
