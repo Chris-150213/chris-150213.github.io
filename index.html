@@ -111,6 +111,7 @@
             <a href="./compare.html">对比</a>
             <a href="./Tools/">更多工具</a>
             <a href="./bugs/">BUG反馈</a>
+            <button type="button" aria-haspopup="dialog" aria-controls="sponsor-dialog">赞助</button>
           </nav>
           <div class="nav-actions">
             <button
@@ -159,6 +160,7 @@
           </div>
         </div>
         <nav id="mobile-nav" class="mobile-nav" aria-label="移动端导航" hidden>
+          <button type="button" aria-haspopup="dialog" aria-controls="sponsor-dialog">赞助</button>
           <a href="#features">探索功能</a>
           <a href="./downloads/">下载与 Q&amp;A</a>
           <a href="./downloads/index.html#faq">常见问题</a>
@@ -589,6 +591,20 @@
         </p>
       </div>
     </footer>
+
+    <dialog id="sponsor-dialog" aria-labelledby="sponsor-title" aria-describedby="sponsor-note">
+      <div class="dialog-heading">
+        <h2 id="sponsor-title">赞助 BCCL</h2>
+        <form method="dialog">
+          <button class="dialog-close icon-button" aria-label="关闭赞助窗口" autofocus>×</button>
+        </form>
+      </div>
+      <p id="sponsor-note" class="theme-explainer">感谢你的支持！任选一种方式扫码，付款前请核对收款人。</p>
+      <div class="sponsor-codes">
+        <img src="./assets/sponsor-wechat.jpg" width="828" height="1124" loading="lazy" alt="微信支付收款码，收款人 MOGU原创毛衣（**芳）" />
+        <img src="./assets/sponsor-alipay.jpg" width="1125" height="1682" loading="lazy" alt="支付宝收款码，收款人 Boat" />
+      </div>
+    </dialog>
 
     <dialog class="shot-viewer" aria-label="启动器截图">
       <form method="dialog"><button aria-label="关闭预览" autofocus>×</button></form>

@@ -1356,7 +1356,7 @@
       menuToggle.setAttribute("aria-label", opening ? "关闭导航" : "打开导航");
     });
     menu
-      .querySelectorAll("a")
+      .querySelectorAll("a, button")
       .forEach((link) => link.addEventListener("click", closeMenu));
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !menu.hidden) {
@@ -1371,6 +1371,14 @@
       if (event.matches) closeMenu();
     });
   }
+
+  const sponsorDialog = document.querySelector("#sponsor-dialog");
+  document.querySelectorAll('[aria-controls="sponsor-dialog"]').forEach((button) => {
+    button.addEventListener("click", () => {
+      if (menu?.contains(button)) menuToggle.focus();
+      sponsorDialog.showModal();
+    });
+  });
 
   /* =========================================================
      Feature Showcase Tabs with 3D Depth Transition
