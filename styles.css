@@ -2841,18 +2841,7 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 16px;
-  align-items: start;
-}
-
-.sponsor-codes figure {
-  margin: 0;
-  text-align: center;
-}
-
-.sponsor-codes figcaption {
-  margin-bottom: 10px;
-  font-size: 1.125rem;
-  font-weight: 700;
+  align-items: center;
 }
 
 .sponsor-codes img {
