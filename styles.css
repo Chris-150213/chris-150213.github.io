@@ -793,69 +793,8 @@ select:focus-visible {
   padding: 56px 0 64px;
 }
 
-.home-cta-strip {
-  margin-top: 40px;
-  padding: 34px 38px;
-  border-radius: var(--radius-lg);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.home-cta-strip h2 {
-  font-size: clamp(1.45rem, 2.6vw, 2rem);
-  font-weight: 800;
-  margin-bottom: 6px;
-}
-
-.home-cta-strip p {
-  color: var(--muted);
-  font-size: 0.95rem;
-}
-
-.home-cta-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.downloads-main {
-  padding-top: 34px;
-}
-
-.downloads-page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.downloads-subnav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.downloads-subnav a {
-  padding: 7px 14px;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(14px);
-  transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-
-.downloads-subnav a:hover {
-  color: var(--accent);
-  border-color: var(--accent);
-  transform: translateY(-1px);
+.downloads-main .section {
+  padding-block: clamp(36px, 5vw, 72px);
 }
 
 .download-content h1 {
@@ -903,7 +842,7 @@ select:focus-visible {
 .extra-card > p:not(.eyebrow) {
   color: var(--muted);
   line-height: 1.75;
-  font-size: 0.94rem;
+  font-size: 1rem;
 }
 
 .release-notes-body {
@@ -1289,9 +1228,9 @@ button[aria-controls="sponsor-dialog"] {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  font-size: 0.88rem;
+  font-size: 1rem;
   color: var(--muted);
-  margin-bottom: 14px;
+  margin-bottom: 22px;
 }
 
 .hero-download-options .text-link {
@@ -2031,15 +1970,6 @@ button[aria-controls="sponsor-dialog"] {
   box-shadow: 0 8px 20px -6px var(--glow);
 }
 
-.feature-number {
-  display: inline-block;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: var(--accent);
-  margin-bottom: 12px;
-}
-
 .feature-panel h3 {
   font-size: clamp(1.65rem, 2.8vw, 2.25rem);
   font-weight: 800;
@@ -2067,7 +1997,7 @@ button[aria-controls="sponsor-dialog"] {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 500;
 }
 
@@ -2575,7 +2505,7 @@ button[aria-controls="sponsor-dialog"] {
 
 .reading-previews p {
   color: var(--muted);
-  font-size: 0.94rem;
+  font-size: 1rem;
   line-height: 1.72;
 }
 
@@ -2892,104 +2822,55 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
 }
 
 /* =========================================================
-   3-Step Guide Section (3D Stepped Timeline)
+   Quick start
    ========================================================= */
 .guide-section {
-  position: relative;
-  z-index: 1;
-  padding-block: 104px;
-  border-top: 1px solid var(--glass-border);
-  border-bottom: 1px solid var(--glass-border);
-  background: linear-gradient(
-    180deg,
-    transparent,
-    hsl(var(--hue) 40% 50% / 0.05) 50%,
-    transparent
-  );
+  max-width: 860px;
+  padding-block: 24px;
+}
+
+.guide-section h2 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
 }
 
 .steps {
-  --steps-progress: 0;
-  position: relative;
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  counter-reset: step;
+}
+
+.steps li {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
+  grid-template-columns: auto 1fr;
+  gap: 6px 18px;
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
 }
 
-.steps::before,
-.steps::after {
-  content: "";
-  position: absolute;
-  top: 52px;
-  left: 14%;
-  right: 14%;
-  height: 2px;
-  pointer-events: none;
-}
-
-.steps::before {
-  background: var(--line);
-  opacity: 0.4;
-}
-
-.steps::after {
-  background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-warm));
-  box-shadow: 0 0 14px var(--glow);
-  transform-origin: 0 50%;
-  transform: scaleX(var(--steps-progress));
-  transition: transform 0.14s linear;
-}
-
-.step {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 30px 28px;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.step > *:not(.card-spotlight) {
-  position: relative;
-  z-index: 1;
-}
-
-.step-index {
-  display: inline-grid;
+.steps li::before {
+  counter-increment: step;
+  content: counter(step);
+  grid-row: span 2;
+  display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  font-size: 1.12rem;
-  font-weight: 800;
-  color: var(--on-accent);
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  box-shadow: 0 12px 24px -8px var(--glow);
-  transform: translateZ(26px);
-}
-
-.step h3 {
-  font-size: 1.2rem;
-  font-weight: 750;
-  margin-bottom: 10px;
-}
-
-.step p {
-  color: var(--muted);
-  font-size: 0.94rem;
-  line-height: 1.75;
-  margin-bottom: 18px;
-}
-
-.step-tag {
-  display: inline-block;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--accent);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
   background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.steps h3 {
+  font-size: 1.25rem;
+  line-height: 1.65;
+}
+
+.steps p {
+  font-size: 1.0625rem;
+  line-height: 1.75;
 }
 
 /* =========================================================
@@ -3123,19 +3004,11 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   letter-spacing: 0.16em;
 }
 
-.art-subtitle {
-  position: relative;
-  z-index: 2;
-  font-size: 0.72rem;
-  letter-spacing: 0.22em;
-  color: var(--muted);
-  margin-top: 4px;
-}
-
 .download-content {
   position: relative;
   z-index: 1;
   padding: 48px 44px;
+  justify-content: center;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -3148,12 +3021,6 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   margin: 12px 0 14px;
 }
 
-.download-content > p:not(.eyebrow):not(.release-note) {
-  color: var(--muted);
-  font-size: 1.02rem;
-  margin-bottom: 22px;
-}
-
 .release-meta {
   display: flex;
   flex-wrap: wrap;
@@ -3164,7 +3031,7 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
 .release-meta span {
   padding: 6px 13px;
   border-radius: 999px;
-  font-size: 0.84rem;
+  font-size: 1rem;
   font-weight: 600;
   background: var(--surface-2);
   border: 1px solid var(--line);
@@ -3181,12 +3048,6 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   margin-bottom: 14px;
 }
 
-.release-note {
-  font-size: 0.84rem;
-  color: var(--muted);
-  margin-bottom: 20px;
-}
-
 .download-links {
   display: flex;
   flex-wrap: wrap;
@@ -3201,7 +3062,7 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   gap: 6px;
   padding: 8px 14px;
   border-radius: 10px;
-  font-size: 0.86rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--ink);
   background: var(--surface-2);
@@ -3227,7 +3088,7 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--muted);
   cursor: pointer;
@@ -3252,7 +3113,7 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
 
 .accordion-inner {
   padding-top: 14px;
-  font-size: 0.92rem;
+  font-size: 1rem;
   line-height: 1.78;
   color: var(--muted);
 }
@@ -3306,12 +3167,6 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   font-weight: 850;
   line-height: 1.15;
   margin: 12px 0 16px;
-}
-
-.faq-intro > p:not(.eyebrow) {
-  color: var(--muted);
-  line-height: 1.78;
-  margin-bottom: 24px;
 }
 
 .faq-list {
@@ -3781,23 +3636,11 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   transform: perspective(900px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
 }
 
-/* Step Index Pop-in when Step Card Enters Viewport */
-.js .step .step-index {
-  transform: translateZ(26px) scale(0.68) rotate(-10deg);
-  transition: transform 0.65s cubic-bezier(0.22, 1.45, 0.36, 1) 140ms;
-}
-
-.js .step.is-visible .step-index {
-  transform: translateZ(26px) scale(1) rotate(0deg);
-}
-
-/* Specular Sheen Sweep when CTA / Extra Panels Enter Viewport */
-.home-cta-strip,
+/* Specular sheen on extra panels */
 .extra-card {
   overflow: hidden;
 }
 
-.home-cta-strip::after,
 .extra-card::after {
   content: "";
   position: absolute;
@@ -3813,7 +3656,6 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   pointer-events: none;
 }
 
-.home-cta-strip.is-visible::after,
 .extra-card.is-visible::after {
   animation: panelScrollSheen 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
 }
@@ -3825,14 +3667,12 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
 
 /* Subtle Scroll Momentum Tilt on Glass Panels (only when not hovering) */
 .feature-showcase,
-.home-cta-strip,
 .extra-card {
   --scroll-momentum-rx: 0deg;
   transform: perspective(1200px) rotateX(var(--scroll-momentum-rx));
 }
 
 .js .feature-showcase.is-visible,
-.js .home-cta-strip.is-visible,
 .js .extra-card.is-visible {
   transform: perspective(1200px) translate3d(0, 0, 0) rotateX(var(--scroll-momentum-rx)) scale(1);
 }
@@ -4081,28 +3921,21 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   .hero-content {
     align-items: center;
   }
-  .hero-buttons,
-  .hero-download-options {
+  .hero-buttons {
     justify-content: center;
   }
   .feature-showcase {
     grid-template-columns: 1fr;
     padding: 28px;
   }
-  .advantages-grid,
-  .steps {
+  .advantages-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .steps::before {
-    display: none;
-  }
   .download-card {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .download-art {
-    min-height: 300px;
-    border-right: 0;
-    border-bottom: 1px solid var(--glass-border);
+    display: none;
   }
   .faq-section {
     grid-template-columns: 1fr;
@@ -4145,18 +3978,13 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   .downloads-extras {
     grid-template-columns: 1fr;
   }
-  .home-cta-strip {
-    padding: 26px 22px;
-  }
 }
 
 @media (max-width: 720px) {
-  .section,
-  .guide-section {
+  .section {
     padding-block: 74px;
   }
-  .advantages-grid,
-  .steps {
+  .advantages-grid {
     grid-template-columns: 1fr;
   }
   .theme-grid {

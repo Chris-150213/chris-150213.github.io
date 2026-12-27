@@ -94,10 +94,14 @@ const downloadsHtml = await readFile(resolve(root, "downloads/index.html"), "utf
 const links = [...downloadsHtml.matchAll(/href="([^"]+\.exe)"/g)].map(
   (match) => match[1],
 );
-assert(
-  links.length >= 3 && links.every(link => link === "./BoatChrisCraftLauncher-windowsx64.exe"),
-  "Latest download links on downloads page must use the same verified file",
+assert.deepEqual(
+  links,
+  ["./BoatChrisCraftLauncher-windowsx64.exe"],
+  "Offer the verified latest EXE once, without duplicate download buttons",
 );
+assert.match(downloadsHtml, /<details class="release-details">[\s\S]*?<!-- download-backup -->[\s\S]*?id="copy-hash"[\s\S]*?<\/details>/);
+const home = await readFile(resolve(root, "index.html"), "utf8");
+assert.equal(home.match(/href="\.\/downloads\/"/g)?.length, 2, "Keep only header and hero downloads");
 assert.match(downloadsHtml, /<button\s+id="stable-download"[^>]+\bdisabled\b/, "The stable button stays disabled until a stable release is available");
 assert.match(downloadsHtml, /<a id="latest-download"[^>]+>下载最新版\(可能不稳定\)<\/a>/, "Keep the separate latest release link");
 assert.equal(categories.length, 4);

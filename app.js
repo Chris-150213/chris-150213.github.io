@@ -242,16 +242,15 @@
   const heroSectionEl = document.querySelector(".hero");
   const heroContentEl = document.querySelector(".hero-content");
   const heroVisualEl = document.querySelector(".hero-visual");
-  const stepsEl = document.querySelector(".steps");
   const parallaxTargets = [
     ...document.querySelectorAll(".feature-showcase .launcher-preview, .download-card .app-icon-pedestal"),
   ];
   const momentumPanels = [
-    ...document.querySelectorAll(".feature-showcase, .home-cta-strip, .extra-card"),
+    ...document.querySelectorAll(".feature-showcase, .extra-card"),
   ];
 
   // Assign gentle stagger delays to sibling reveal cards & FAQ items
-  [".advantages-grid", ".steps", ".reading-previews", ".downloads-extras"].forEach((selector) => {
+  [".advantages-grid", ".reading-previews", ".downloads-extras"].forEach((selector) => {
     const container = document.querySelector(selector);
     if (!container) return;
     container.querySelectorAll(".reveal").forEach((el, idx) => {
@@ -363,14 +362,7 @@
       el.style.setProperty("--scroll-parallax", `${shift.toFixed(1)}px`);
     }
 
-    // 4. Three-step guide glowing connector beam progress
-    if (stepsEl) {
-      const rect = stepsEl.getBoundingClientRect();
-      const prog = Math.min(1, Math.max(0, (vh * 0.82 - rect.top) / (rect.height * 0.72 + 120)));
-      stepsEl.style.setProperty("--steps-progress", prog.toFixed(3));
-    }
-
-    // 5. Liquid scroll momentum micro-tilt on major glass panels
+    // 4. Liquid scroll momentum micro-tilt on major glass panels
     const momentumRx = Math.max(-3.2, Math.min(3.2, scrollVelocity * 0.065));
     for (const panel of momentumPanels) {
       panel.style.setProperty("--scroll-momentum-rx", `${momentumRx.toFixed(2)}deg`);

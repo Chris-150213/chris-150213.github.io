@@ -107,7 +107,7 @@
           </a>
           <nav class="desktop-nav" aria-label="主导航">
             <a href="#features">探索功能</a>
-            <a href="./downloads/">下载与 Q&amp;A</a>
+            <a href="./downloads/index.html#faq">常见问题</a>
             <a href="./compare.html">对比</a>
             <a href="./Tools/">更多工具</a>
             <a href="./bugs/">BUG反馈</a>
@@ -162,7 +162,6 @@
         <nav id="mobile-nav" class="mobile-nav" aria-label="移动端导航" hidden>
           <button type="button" aria-haspopup="dialog" aria-controls="sponsor-dialog">赞助</button>
           <a href="#features">探索功能</a>
-          <a href="./downloads/">下载与 Q&amp;A</a>
           <a href="./downloads/index.html#faq">常见问题</a>
           <a href="./compare.html">对比其他启动器</a>
           <a href="./Tools/">更多工具</a>
@@ -189,7 +188,7 @@
 
         <div class="hero-shell container">
           <div class="hero-content">
-            <a class="version-pill" href="./downloads/">
+            <a class="version-pill" href="./downloads/index.html#release-notes">
               <span class="status-dot"></span>
               <span>BCCL <!-- release:version -->v1.0.0-release<!-- /release:version --></span>
               <svg aria-hidden="true" class="icon small"><use href="#i-arrow" /></svg>
@@ -199,8 +198,7 @@
               <span class="hero-gradient-text">按你的方式打开。</span>
             </h1>
             <p class="hero-description">
-              为 Minecraft Java 版打造的 Liquid Glass 工作台。<br />
-              安装、管理、联机，安静而顺手地融于一处。
+              用 BCCL 安装 Minecraft Java 版、管理模组，和朋友联机。
             </p>
             <div class="hero-buttons">
               <a class="button button-primary button-shine" href="./downloads/">
@@ -308,11 +306,10 @@
       >
         <div class="section-heading reveal">
           <div>
-            <p class="eyebrow">EVERYTHING IN ITS PLACE</p>
             <h2 id="features-title">少一点折腾，<br class="mobile-break" />多一点游戏。</h2>
           </div>
           <p class="section-description">
-            工作台、内置联机与可调液态玻璃，<br />把常用的事放在顺手的位置。
+            选择下方标签，预览启动、联机和主题设置。
           </p>
         </div>
 
@@ -357,15 +354,14 @@
               role="tabpanel"
               aria-labelledby="tab-launch"
             >
-              <span class="feature-number">01 / READY TO PLAY</span>
               <h3>想玩的版本，触手可及。</h3>
               <p>
-                原版、Forge、NeoForge、Fabric 一处安装管理；支持 Oracle 与 Eclipse Temurin JDK 校验下载。
+                支持原版、Forge、NeoForge 和 Fabric。
               </p>
               <ul class="check-list">
-                <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>首页集中六个常用工作台入口</li>
+                <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>自动校验 Oracle 和 Temurin JDK 下载文件</li>
                 <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>模组、资源包与整合包一站下载</li>
-                <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>单文件 EXE 交付，按需开启系统优化</li>
+                <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>按需开启系统优化</li>
               </ul>
             </div>
 
@@ -376,15 +372,14 @@
               aria-labelledby="tab-multiplayer"
               hidden
             >
-              <span class="feature-number">02 / BETTER TOGETHER</span>
               <h3>冒险的快乐，一起分享。</h3>
               <p>
-                完整内置 MCTier 3.10.0 联机组件。同一个启动器里建房、语音、传文件，切页依然保持后台会话。
+                联机时切换页面，房间仍保持连接。
               </p>
               <ul class="check-list">
                 <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>房间创建、加入与文字聊天</li>
                 <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>语音、文件与屏幕共享</li>
-                <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>内置资源本地准备，无需重复下载</li>
+                <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>内置联机组件，无需另装</li>
               </ul>
             </div>
 
@@ -395,15 +390,14 @@
               aria-labelledby="tab-theme"
               hidden
             >
-              <span class="feature-number">03 / MAKE IT YOURS</span>
               <h3>每一次打开，都是你的风格。</h3>
               <p>
-                浅色与深色独立配色，Liquid Glass 透明度与按钮材质均可微调，并支持按系统负载智能调节。
+                可根据系统负载自动调节界面效果。
               </p>
               <ul class="check-list">
-                <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>浅深双模式分别设定专属色系</li>
+                <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>分别设置浅色和深色主题</li>
                 <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>联机界面自动跟随启动器主题</li>
-                <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>丝滑过渡与可自定义的玻璃质感</li>
+                <li><svg aria-hidden="true" class="icon"><use href="#i-check" /></svg>调整玻璃透明度和按钮材质</li>
               </ul>
             </div>
           </div>
@@ -545,23 +539,6 @@
             </button>
           </article>
         </div>
-
-        <div class="home-cta-strip glass-panel reveal">
-          <div>
-            <h2>准备开启你的方块世界？</h2>
-            <p>前往下载中心获取 Windows x64 单文件版，并查看快速上手与常见问题。</p>
-          </div>
-          <div class="home-cta-actions">
-            <a class="button button-primary button-shine" href="./downloads/">
-              <svg aria-hidden="true" class="icon"><use href="#i-download" /></svg>
-              <span>下载与 Q&amp;A</span>
-            </a>
-            <a class="button button-outline" href="./compare.html">
-              <span>对比启动器</span>
-              <svg aria-hidden="true" class="icon small"><use href="#i-arrow" /></svg>
-            </a>
-          </div>
-        </div>
       </section>
     </main>
 
@@ -574,7 +551,6 @@
           <span>BCCL</span>
         </a>
         <div class="footer-links">
-          <a href="./downloads/">下载与 Q&amp;A</a>
           <a href="./compare.html">对比启动器</a>
           <a href="./bugs/">BUG反馈</a>
           <a
