@@ -224,6 +224,25 @@ if (sameSelection && current.cnbMirror === latestFile.cnbMirror && current.stabl
 }
 const { version, bytes, sha256: digest, runtime, cnbMirror } = latestFile;
 const emoji = await prepareEmoji();
+const multiplayerName = "BCCL-Multiplayer-bcfa9ff6fa5c92f4.gz";
+const multiplayerDigest = "9a99c0b522b83aa798d042e20a2c062a74a404d1dea38d9bd2fa036777043aa8";
+const multiplayerFile = join(downloads, multiplayerName);
+await cp(join(root, "downloads", multiplayerName), multiplayerFile);
+const multiplayerPack = await readFile(multiplayerFile);
+assert.equal(createHash("sha256").update(multiplayerPack).digest("hex"), multiplayerDigest);
+const multiplayerLink = cnbReleaseLink("multiplayer", multiplayerDigest, multiplayerName);
+let multiplayerUrl = `./${multiplayerName}`;
+if (cnbToken || requireCnb) {
+  try {
+    await publishCnbRelease({ token: cnbToken, link: multiplayerLink, version: "联机组件 bcfa9ff6",
+      dest: multiplayerFile, bytes: multiplayerPack.length, digest: multiplayerDigest, downloadName: multiplayerName,
+      release: { prerelease: false, description: "BCCL Windows x64 联机组件。将 .gz 文件拖入支持按需初始化的启动器即可安装。" } });
+    multiplayerUrl = multiplayerLink.url;
+  } catch (error) {
+    console.warn("CNB multiplayer mirror unavailable, using Pages:", error.message);
+  }
+}
+
 
 async function prepareEmoji() {
   const downloadName = "builtin-v3.pack.gz";
@@ -272,7 +291,7 @@ const pages = ["index.html", "compare.html", "downloads/index.html"];
 for (const page of pages) {
   const template = await readFile(join(root, page), "utf8");
   const localDownload = `${page === "downloads/index.html" ? "./" : "./downloads/"}${downloadName}?v=${digest.slice(0, 12)}`;
-  let rendered = template.replace('href="https://bccl.dpdns.org/emoji/builtin-v3.pack.gz"', `href="${escapeHtml(emoji.cnbMirror ?? emoji.url)}"`).replace(
+  let rendered = template.replace('href="./BCCL-Multiplayer-bcfa9ff6fa5c92f4.gz"', `href="${escapeHtml(multiplayerUrl)}"`).replace('href="https://bccl.dpdns.org/emoji/builtin-v3.pack.gz"', `href="${escapeHtml(emoji.cnbMirror ?? emoji.url)}"`).replace(
     /<!-- release:([\w-]+) -->[\s\S]*?<!-- \/release:\1 -->/g,
     (_, key) => {
       assert(Object.hasOwn(fields, key), `Unknown release field: ${key}`);
