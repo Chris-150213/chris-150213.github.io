@@ -4,6 +4,7 @@
   const root = document.documentElement;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
+  const compact = matchMedia("(max-width: 1120px), (hover: none), (pointer: coarse)");
 
   let preference;
   try {
@@ -306,7 +307,8 @@
 
     // Smooth scroll interpolation & damped momentum
     const delta = rawY - smoothScrollY;
-    if (motionEnabled) {
+    const parallax = motionEnabled && !compact.matches;
+    if (parallax) {
       smoothScrollY += delta * 0.22;
       scrollVelocity = scrollVelocity * 0.84 + (rawY - lastScrollRawY) * 0.16;
     } else {
@@ -320,11 +322,13 @@
 
     if (progressBar) {
       progressBar.style.transform = `scaleX(${totalProgress})`;
-      const glowBoost = motionEnabled ? 1 + Math.min(2.2, Math.abs(scrollVelocity) * 0.045) : 1;
-      progressBar.style.setProperty("--progress-glow", glowBoost.toFixed(2));
+      if (parallax) {
+        const glowBoost = 1 + Math.min(2.2, Math.abs(scrollVelocity) * 0.045);
+        progressBar.style.setProperty("--progress-glow", glowBoost.toFixed(2));
+      }
     }
 
-    if (!motionEnabled) return;
+    if (!parallax) return;
 
     // 1. Aurora layered depth drift
     if (auroraEl) {
@@ -386,7 +390,7 @@
       const nowY = window.scrollY || 0;
       const goingUp = nowY < prevEventScrollY - 4 && nowY > 120;
       prevEventScrollY = nowY;
-      if (header && header.classList.contains("edge-dock") && motionEnabled) {
+      if (header && header.classList.contains("edge-dock") && motionEnabled && !compact.matches) {
         if (goingUp) {
           header.classList.add("is-scroll-up");
           clearTimeout(scrollUpTimer);
@@ -401,6 +405,15 @@
     },
     { passive: true },
   );
+  compact.addEventListener("change", () => {
+    if (compact.matches) {
+      heroEngine?.setScrollState(0, 0);
+      progressBar?.style.removeProperty("--progress-glow");
+      for (const el of parallaxTargets) el.style.removeProperty("--scroll-parallax");
+      for (const panel of momentumPanels) panel.style.removeProperty("--scroll-momentum-rx");
+    }
+    if (!scrollChoreoRaf) applyScrollChoreography();
+  });
   applyScrollChoreography();
 
   /* =========================================================
@@ -518,12 +531,14 @@
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
+      const density = Math.min(window.devicePixelRatio || 1, compact.matches ? 1.25 : 1.5);
+      if (width === rect.width && height === rect.height && dpr === density) return;
       width = Math.max(1, rect.width);
       height = Math.max(1, rect.height);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = density;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
       render(0);
     };
 
@@ -585,17 +600,17 @@
 
       const vx = cx - camX * 48;
       const rayCount = 12;
+      const grad = ctx.createLinearGradient(0, horizonY, 0, height);
+      grad.addColorStop(0, `hsla(${hue}, 70%, ${dark ? 68 : 44}%, 0)`);
+      grad.addColorStop(1, `hsla(${hue}, 70%, ${dark ? 68 : 44}%, ${dark ? 0.14 : 0.1})`);
+      ctx.strokeStyle = grad;
+      ctx.beginPath();
       for (let i = -rayCount; i <= rayCount; i++) {
         const bx = vx + i * 155;
-        const grad = ctx.createLinearGradient(vx, horizonY, bx, height);
-        grad.addColorStop(0, `hsla(${hue}, 70%, ${dark ? 68 : 44}%, 0)`);
-        grad.addColorStop(1, `hsla(${hue}, 70%, ${dark ? 68 : 44}%, ${dark ? 0.14 : 0.1})`);
-        ctx.strokeStyle = grad;
-        ctx.beginPath();
         ctx.moveTo(vx, horizonY);
         ctx.lineTo(bx, height + 20);
-        ctx.stroke();
       }
+      ctx.stroke();
       ctx.restore();
     };
 
@@ -812,10 +827,13 @@
     const tick = (now) => {
       rafId = 0;
       if (!motionEnabled || document.hidden || !heroVisible) return;
+      rafId = requestAnimationFrame(tick);
+      // Only limit the decorative canvas. Touch and drag feedback run at display speed.
+      const interval = 1000 / (compact.matches ? 30 : 60);
+      if (lastTime && now - lastTime < interval - 1) return;
       const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0.016;
       lastTime = now;
       render(dt);
-      rafId = requestAnimationFrame(tick);
     };
 
     const syncRunState = () => {
@@ -830,7 +848,7 @@
     };
 
     window.addEventListener("pointermove", (event) => {
-      if (!motionEnabled || !heroVisible) return;
+      if (!motionEnabled || !heroVisible || event.pointerType === "touch") return;
       pointerX = (event.clientX / window.innerWidth - 0.5) * 2;
       pointerY = (event.clientY / window.innerHeight - 0.5) * 2;
       const rect = canvas.getBoundingClientRect();
@@ -853,7 +871,9 @@
       });
     }
 
-    window.addEventListener("resize", resize, { passive: true });
+    if ("ResizeObserver" in window) new ResizeObserver(resize).observe(canvas);
+    else window.addEventListener("resize", resize, { passive: true });
+    compact.addEventListener("change", resize);
     window.addEventListener("bccl:themechange", (event) => {
       palette = getPalette();
       render(0);
@@ -875,8 +895,8 @@
      ========================================================= */
   const heroStage = document.querySelector("#hero-3d-stage");
   if (heroStage) {
-    const baseRx = 10;
-    const baseRy = -14;
+    const baseRx = 0;
+    const baseRy = 0;
 
     let rx = baseRx;
     let ry = baseRy;

@@ -152,6 +152,7 @@ button {
 img {
   max-width: 100%;
   height: auto;
+  object-fit: contain;
 }
 
 h1,
@@ -276,13 +277,12 @@ select:focus-visible {
 .aurora-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(95px);
-  opacity: 0.42;
+  opacity: 0.24;
   will-change: transform;
 }
 
 :root[data-mode="dark"] .aurora-orb {
-  opacity: 0.32;
+  opacity: 0.2;
 }
 
 .orb-1 {
@@ -1266,8 +1266,10 @@ button[aria-controls="sponsor-dialog"] {
 }
 
 .hero-3d-stage {
-  --stage-rx: 10deg;
-  --stage-ry: -14deg;
+  --stage-rx: 0deg;
+  --stage-ry: 0deg;
+  --rest-x: 10deg;
+  --rest-y: -14deg;
   --stage-scale: 1;
   position: relative;
   width: min(100%, 520px);
@@ -1275,7 +1277,7 @@ button[aria-controls="sponsor-dialog"] {
   display: grid;
   place-items: center;
   transform-style: preserve-3d;
-  transform: rotateX(var(--stage-rx)) rotateY(var(--stage-ry)) scale(var(--stage-scale));
+  transform: rotateX(calc(var(--rest-x) + var(--stage-rx))) rotateY(calc(var(--rest-y) + var(--stage-ry))) scale(var(--stage-scale));
   cursor: grab;
   user-select: none;
   touch-action: pan-y;
@@ -1347,6 +1349,7 @@ button[aria-controls="sponsor-dialog"] {
   position: absolute;
   width: var(--size);
   height: var(--size);
+  flex-shrink: 0;
   transform-style: preserve-3d;
   pointer-events: none;
 }
@@ -1543,6 +1546,7 @@ button[aria-controls="sponsor-dialog"] {
 .dock-btn {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -3710,6 +3714,9 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
 .hero-outside .voxel-cube,
 .hero-outside .stage-orbit-ring,
 .hero-outside .holo-mini-cube,
+.hero-outside .hero-gradient-text,
+.hero-outside .hero .status-dot,
+.hero-outside .scroll-cue .icon,
 .hero-outside .float-badge {
   animation-play-state: paused !important;
 }
@@ -3931,6 +3938,61 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   }
 }
 
+/* Keep touch scrolling independent of perspective and large live blur layers. */
+@media (max-width: 1120px), (hover: none), (pointer: coarse) {
+  .hero-3d-stage {
+    --rest-x: 0deg;
+    --rest-y: 0deg;
+  }
+  .hero-visual {
+    perspective: none;
+  }
+  .hero-3d-canvas {
+    opacity: 0.55;
+  }
+  .hero-content,
+  .hero-visual,
+  .scroll-cue {
+    opacity: 1;
+  }
+  .hero-content,
+  .hero-visual,
+  .glass-3d {
+    transform: none;
+    will-change: auto;
+  }
+  .stage-orbit-ring {
+    translate: 0 0 -200px;
+    rotate: x -35deg;
+  }
+  .stage-floor-glow,
+  .js .reveal {
+    filter: none;
+  }
+  :root .aurora-orb {
+    opacity: 0.16;
+  }
+  .nav-bar,
+  .mobile-nav,
+  .glass-3d,
+  .glass-panel,
+  .version-pill,
+  .button-outline,
+  .comparison-card,
+  .category-tabs,
+  .faq-list details,
+  .site-footer {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--surface);
+  }
+  .js .reveal,
+  .js .faq-list details {
+    transition-duration: 0.32s;
+    transition-delay: 0s;
+  }
+}
+
 @media (max-width: 1120px) {
   .edge-dock .desktop-nav :is(a, button) {
     padding-inline: 8px;
@@ -3945,15 +4007,6 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   }
   .hero-content {
     align-items: center;
-  }
-  .hero-content,
-  .hero-visual,
-  .scroll-cue {
-    opacity: 1;
-  }
-  .hero-content,
-  .hero-visual {
-    transform: none;
   }
   .hero-buttons {
     justify-content: center;
@@ -4022,6 +4075,18 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
     padding: 24px 0 16px;
     border-right: 0;
     border-bottom: 1px solid var(--glass-border);
+  }
+  .art-orbit {
+    width: 216px;
+    height: auto;
+    aspect-ratio: 1;
+    rotate: x -20deg;
+  }
+  .orbit-two {
+    width: 174px;
+  }
+  .orbit-three {
+    width: 258px;
   }
   .app-icon-pedestal {
     margin-bottom: 0;
@@ -4159,6 +4224,8 @@ body:has(.shot-viewer[open], #sponsor-dialog[open]) {
   }
   .edge-dock .icon-button {
     width: clamp(34px, 10.5vw, 40px);
+    height: auto;
+    aspect-ratio: 1;
   }
   .edge-dock .button-small {
     padding-inline: 5px;
